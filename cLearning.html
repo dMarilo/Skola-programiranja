@@ -1,0 +1,2014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Learning C — Interactive Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Unbounded:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #0d0d14;
+  --bg2:       #13131f;
+  --surface:   #1a1a2e;
+  --surface2:  #22223a;
+  --border:    #2e2e4a;
+  --text:      #e2e2f0;
+  --muted:     #7070a0;
+  --faint:     #3a3a5a;
+
+  --l1: #ff6b6b;   /* Variables & Types  - coral  */
+  --l2: #ffa94d;   /* Control Flow       - amber  */
+  --l3: #69db7c;   /* Functions          - green  */
+  --l4: #4dabf7;   /* Arrays & Strings   - blue   */
+  --l5: #cc5de8;   /* Pointers           - purple */
+  --l6: #f06595;   /* Structs & Beyond   - pink   */
+
+  --code-bg:   #080810;
+  --code-text: #c8d8c0;
+  --kw:        #ff9fbb;
+  --fn:        #80ffbb;
+  --cm:        #4a5a40;
+  --nm:        #c0a0ff;
+  --st:        #ffdd80;
+  --pp:        #80d0ff;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Scanline texture */
+body::before {
+  content:'';
+  position:fixed;
+  inset:0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(255,255,255,0.012) 2px,
+    rgba(255,255,255,0.012) 4px
+  );
+  pointer-events:none;
+  z-index:0;
+}
+
+/* Ambient glow */
+body::after {
+  content:'';
+  position:fixed;
+  top:-20%;
+  left:-10%;
+  width:60%;
+  height:60%;
+  background: radial-gradient(ellipse, rgba(77,171,247,0.04) 0%, transparent 70%);
+  pointer-events:none;
+  z-index:0;
+}
+
+.wrap {
+  position:relative;
+  z-index:1;
+  max-width:1120px;
+  margin:0 auto;
+  padding:0 28px 80px;
+}
+
+/* ══════════════════════════════════════
+   HEADER
+══════════════════════════════════════ */
+header {
+  padding: 56px 0 40px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 24px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 40px;
+}
+
+.header-tag {
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--l4);
+  margin-bottom: 12px;
+}
+
+h1 {
+  font-family: 'Unbounded', sans-serif;
+  font-size: clamp(36px, 6vw, 64px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+h1 .accent { color: var(--l1); }
+h1 .dim    { color: var(--muted); font-weight: 400; }
+
+.header-sub {
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.7;
+  max-width: 480px;
+}
+
+.header-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.stat-pill {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  color: var(--muted);
+}
+
+.stat-pill span { color: var(--text); font-weight: 500; }
+
+/* ══════════════════════════════════════
+   LEVEL TABS
+══════════════════════════════════════ */
+.level-nav {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+}
+
+.lvl-btn {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  padding: 8px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lvl-btn:hover { border-color: var(--text); color: var(--text); }
+
+.lvl-btn.active {
+  color: var(--bg);
+  border-color: transparent;
+  font-weight: 500;
+}
+
+.lvl-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* ══════════════════════════════════════
+   MAIN LAYOUT
+══════════════════════════════════════ */
+.content-grid {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 840px) {
+  .content-grid { grid-template-columns: 1fr; }
+  header { grid-template-columns: 1fr; }
+}
+
+/* ══════════════════════════════════════
+   LESSON CARD
+══════════════════════════════════════ */
+.lesson-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.lesson-header {
+  padding: 22px 26px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.lesson-title-block {}
+.lesson-level-tag {
+  font-size: 9px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+.lesson-title {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.lesson-nav {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.btn {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 7px 16px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.12s;
+  letter-spacing: 0.05em;
+}
+
+.btn:hover { border-color: var(--text); }
+.btn.primary { background: var(--accent-current,#4dabf7); border-color: transparent; color: var(--bg); font-weight: 500; }
+.btn.primary:hover { opacity: 0.88; }
+.btn:disabled { opacity:0.3; cursor:not-allowed; }
+
+/* ══════════════════════════════════════
+   TABS inside lesson
+══════════════════════════════════════ */
+.lesson-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+
+.ltab {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 11px 20px;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.12s;
+  white-space: nowrap;
+  background: none;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+}
+
+.ltab:hover { color: var(--text); }
+.ltab.active { color: var(--text); border-bottom-color: var(--accent-current, #4dabf7); }
+
+.lpanel { display:none; padding: 26px 26px; }
+.lpanel.active { display:block; }
+
+/* ══════════════════════════════════════
+   EXPLANATION TEXT
+══════════════════════════════════════ */
+.explain-text {
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--muted);
+}
+
+.explain-text p { margin-bottom: 14px; }
+.explain-text p:last-child { margin-bottom: 0; }
+.explain-text strong { color: var(--text); }
+.explain-text em { color: var(--accent-current, #4dabf7); font-style: normal; }
+.explain-text code {
+  background: var(--code-bg);
+  color: var(--fn);
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 12px;
+}
+
+/* ══════════════════════════════════════
+   CODE BLOCKS
+══════════════════════════════════════ */
+.code-wrap {
+  background: var(--code-bg);
+  border: 1px solid var(--faint);
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 14px 0;
+}
+
+.code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: rgba(255,255,255,0.03);
+  border-bottom: 1px solid var(--faint);
+}
+
+.code-bar-label {
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.code-dots { display:flex; gap:5px; }
+.code-dot  { width:8px; height:8px; border-radius:50%; }
+
+pre.code {
+  padding: 18px 20px;
+  font-family: 'DM Mono', monospace;
+  font-size: 12.5px;
+  line-height: 1.75;
+  overflow-x: auto;
+  white-space: pre;
+  color: var(--code-text);
+  margin: 0;
+}
+
+.kw { color: var(--kw); }
+.fn { color: var(--fn); }
+.cm { color: var(--cm); font-style: italic; }
+.nm { color: var(--nm); }
+.st { color: var(--st); }
+.pp { color: var(--pp); }
+.op { color: #ff9f6b; }
+
+/* ══════════════════════════════════════
+   OUTPUT BOX
+══════════════════════════════════════ */
+.output-box {
+  background: var(--code-bg);
+  border: 1px solid var(--faint);
+  border-radius: 8px;
+  padding: 14px 18px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #80ff80;
+  margin: 14px 0;
+}
+
+.output-label {
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.output-line { display: flex; gap: 12px; }
+.output-arrow { color: var(--muted); }
+
+/* ══════════════════════════════════════
+   VISUALIZER CANVAS
+══════════════════════════════════════ */
+.viz-area {
+  min-height: 160px;
+  background: var(--code-bg);
+  border: 1px solid var(--faint);
+  border-radius: 8px;
+  padding: 20px;
+  margin: 14px 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.viz-label {
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+
+/* Memory cells */
+.mem-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.mem-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.mem-box {
+  width: 52px;
+  height: 44px;
+  border: 1.5px solid var(--border);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.3s;
+  background: var(--surface);
+}
+
+.mem-box.highlight { border-color: var(--accent-current,#4dabf7); background: rgba(77,171,247,0.12); }
+.mem-box.active    { border-color: var(--l1); background: rgba(255,107,107,0.12); color: var(--l1); }
+.mem-box.green     { border-color: var(--l3); background: rgba(105,219,124,0.12); color: var(--l3); }
+
+.mem-addr { font-size: 9px; color: var(--muted); font-family: 'DM Mono', monospace; }
+.mem-name { font-size: 10px; color: var(--text); font-weight: 500; }
+
+/* Stack frame viz */
+.stack-frame {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.stack-frame-title {
+  padding: 6px 12px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.stack-frame-body {
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stack-var {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--faint);
+}
+.stack-var:last-child { border-bottom: none; }
+.stack-var-name { color: var(--muted); }
+.stack-var-val  { color: var(--text); font-weight: 500; }
+
+/* ══════════════════════════════════════
+   CHALLENGE BOX
+══════════════════════════════════════ */
+.challenge-box {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 14px 0;
+}
+
+.challenge-header {
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.challenge-icon { font-size: 16px; }
+
+.challenge-body {
+  padding: 16px;
+  background: rgba(255,255,255,0.02);
+}
+
+.challenge-text {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text);
+  margin-bottom: 12px;
+}
+
+.challenge-hint {
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+  border: 1px dashed var(--faint);
+  border-radius: 4px;
+  padding: 8px 12px;
+  transition: all 0.15s;
+}
+
+.challenge-hint:hover { border-color: var(--muted); }
+.challenge-hint .hint-content { display: none; margin-top: 6px; color: var(--text); }
+.challenge-hint.open .hint-content { display: block; }
+.challenge-hint .hint-toggle::before { content: '▶ Hint'; }
+.challenge-hint.open .hint-toggle::before { content: '▼ Hint'; }
+
+.answer-toggle {
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 0;
+  border-bottom: 1px dashed var(--faint);
+}
+
+.answer-toggle:hover { color: var(--text); }
+.answer-content { display: none; margin-top: 12px; }
+.answer-content.open { display: block; }
+
+/* ══════════════════════════════════════
+   SIDE PANEL
+══════════════════════════════════════ */
+.side-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.side-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.side-card-title {
+  font-size: 9px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 11px 16px 9px;
+  border-bottom: 1px solid var(--border);
+}
+
+.side-card-body { padding: 14px 16px; }
+
+/* Concept pill list */
+.concept-list { display:flex; flex-direction:column; gap:8px; }
+
+.concept-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--surface2);
+  border-radius: 6px;
+  border: 1px solid var(--faint);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.concept-icon { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+.concept-body {}
+.concept-name { font-weight: 500; color: var(--text); margin-bottom: 2px; font-size: 11px; }
+.concept-desc { font-size: 11px; color: var(--muted); }
+
+/* Progress tracker */
+.progress-track {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+}
+
+.progress-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--faint);
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+
+.progress-dot.done  { background: var(--l3); border-color: var(--l3); }
+.progress-dot.current { border-color: var(--text); background: var(--text); }
+
+.progress-label { color: var(--muted); flex: 1; }
+.progress-label.done { color: var(--text); }
+
+/* Quick ref */
+.qref-list { display:flex; flex-direction:column; gap:3px; }
+
+.qref-row {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--faint);
+  font-size: 11px;
+}
+.qref-row:last-child { border-bottom: none; }
+.qref-type { color: var(--nm); font-weight: 500; min-width: 60px; }
+.qref-desc { color: var(--muted); }
+.qref-ex   { color: var(--fn); margin-left: auto; }
+
+/* Step counter */
+.step-nav {
+  padding: 14px 26px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.step-dots { display:flex; gap:5px; flex-wrap:wrap; }
+.sdot {
+  width:7px; height:7px;
+  border-radius:50%;
+  background: var(--faint);
+  cursor:pointer;
+  transition: all 0.15s;
+}
+.sdot.done    { background: var(--muted); }
+.sdot.current { background: var(--text); transform: scale(1.3); }
+
+.step-info { font-size: 11px; color: var(--muted); }
+
+/* ══════════════════════════════════════
+   ANIMATIONS
+══════════════════════════════════════ */
+@keyframes fadeSlideUp {
+  from { opacity:0; transform:translateY(16px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+@keyframes blink {
+  0%,100% { opacity:1; }
+  50%      { opacity:0; }
+}
+
+.cursor::after {
+  content: '█';
+  animation: blink 1s step-end infinite;
+  color: var(--accent-current,#4dabf7);
+}
+
+.lesson-card { animation: fadeSlideUp 0.3s ease both; }
+.side-panel  { animation: fadeSlideUp 0.3s ease 0.08s both; }
+
+@keyframes pop {
+  0%   { transform: scale(0.7); opacity:0; }
+  70%  { transform: scale(1.08); }
+  100% { transform: scale(1); opacity:1; }
+}
+.pop { animation: pop 0.3s ease both; }
+
+/* Highlight flash */
+@keyframes flashHL {
+  0%,100% { background: rgba(77,171,247,0.0); }
+  40%     { background: rgba(77,171,247,0.25); }
+}
+.flash { animation: flashHL 0.5s ease; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ══ HEADER ══ -->
+<header>
+  <div>
+    <div class="header-tag">// interactive course</div>
+    <h1>Learn<span class="accent"> C</span><br><span class="dim">from zero</span></h1>
+    <p class="header-sub">Six levels. Real code. Fun problems. Each concept builds on the last — no prior experience needed.</p>
+  </div>
+  <div class="header-stats">
+    <div class="stat-pill">Levels: <span>6</span></div>
+    <div class="stat-pill">Lessons: <span>24</span></div>
+    <div class="stat-pill">Challenges: <span>18</span></div>
+  </div>
+</header>
+
+<!-- ══ LEVEL NAV ══ -->
+<div class="level-nav" id="levelNav">
+  <button class="lvl-btn active" onclick="selectLevel(0,this)" style="--c:var(--l1)">
+    <span class="lvl-dot" style="background:var(--l1)"></span> L1 · Variables &amp; Types
+  </button>
+  <button class="lvl-btn" onclick="selectLevel(1,this)" style="--c:var(--l2)">
+    <span class="lvl-dot" style="background:var(--l2)"></span> L2 · Control Flow
+  </button>
+  <button class="lvl-btn" onclick="selectLevel(2,this)" style="--c:var(--l3)">
+    <span class="lvl-dot" style="background:var(--l3)"></span> L3 · Functions
+  </button>
+  <button class="lvl-btn" onclick="selectLevel(3,this)" style="--c:var(--l4)">
+    <span class="lvl-dot" style="background:var(--l4)"></span> L4 · Arrays &amp; Strings
+  </button>
+  <button class="lvl-btn" onclick="selectLevel(4,this)" style="--c:var(--l5)">
+    <span class="lvl-dot" style="background:var(--l5)"></span> L5 · Pointers
+  </button>
+  <button class="lvl-btn" onclick="selectLevel(5,this)" style="--c:var(--l6)">
+    <span class="lvl-dot" style="background:var(--l6)"></span> L6 · Structs &amp; Beyond
+  </button>
+</div>
+
+<!-- ══ CONTENT ══ -->
+<div class="content-grid">
+  <div class="lesson-card" id="lessonCard">
+    <!-- dynamically filled -->
+  </div>
+  <div class="side-panel" id="sidePanel">
+    <!-- dynamically filled -->
+  </div>
+</div>
+
+</div>
+<script>
+// ═══════════════════════════════════════════════════════════════
+// CONTENT DATABASE
+// ═══════════════════════════════════════════════════════════════
+
+const LEVELS = [
+
+// ─────────────────────────────────────────────────────────────
+// LEVEL 1: Variables & Types
+// ─────────────────────────────────────────────────────────────
+{
+  color: 'var(--l1)',
+  tag: 'Level 1',
+  title: 'Variables & Types',
+  concepts: [
+    { icon: '📦', name: 'Variables', desc: 'Named boxes that hold data in memory' },
+    { icon: '🔢', name: 'int', desc: 'Whole numbers: -2B to +2B' },
+    { icon: '💧', name: 'float / double', desc: 'Decimal numbers with precision' },
+    { icon: '🔤', name: 'char', desc: 'Single character, stored as number' },
+    { icon: '📢', name: 'printf / scanf', desc: 'Print to screen / read from keyboard' },
+  ],
+  quickref: [
+    { type: 'int',    desc: '4 bytes, whole',    ex: '42' },
+    { type: 'float',  desc: '4 bytes, decimal',  ex: '3.14f' },
+    { type: 'double', desc: '8 bytes, precise',  ex: '3.14159' },
+    { type: 'char',   desc: '1 byte, character', ex: "'A'" },
+  ],
+  lessons: [
+    {
+      title: 'Your First Variable',
+      tabs: ['Lesson','Visualizer','Challenge'],
+      lesson: `
+<div class="explain-text">
+<p>A <strong>variable</strong> is a named location in your computer's memory. You give it a <em>type</em> (what kind of data) and a <em>name</em> (what to call it), and C reserves space for it.</p>
+<p>Think of variables as labeled boxes: the <strong>type</strong> tells you how big the box is and what kind of thing goes inside. The <strong>name</strong> is the label on the box.</p>
+</div>
+<div class="code-wrap">
+  <div class="code-bar"><div class="code-dots"><div class="code-dot" style="background:#ff5f57"></div><div class="code-dot" style="background:#ffbd2e"></div><div class="code-dot" style="background:#28c840"></div></div><div class="code-bar-label">hello.c</div></div>
+  <pre class="code"><span class="pp">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="cm">/* Declaring variables */</span>
+    <span class="kw">int</span>    age    = <span class="nm">17</span>;
+    <span class="kw">float</span>  height = <span class="nm">1.75f</span>;
+    <span class="kw">char</span>   grade  = <span class="st">'A'</span>;
+
+    <span class="cm">/* Printing them */</span>
+    <span class="fn">printf</span>(<span class="st">"Age:    %d\n"</span>, age);
+    <span class="fn">printf</span>(<span class="st">"Height: %.2f\n"</span>, height);
+    <span class="fn">printf</span>(<span class="st">"Grade:  %c\n"</span>, grade);
+
+    <span class="kw">return</span> <span class="nm">0</span>;
+}</pre>
+</div>
+<div class="output-box">
+  <div class="output-label">Output</div>
+  <div class="output-line"><span class="output-arrow">$</span> Age:    17</div>
+  <div class="output-line"><span class="output-arrow"> </span> Height: 1.75</div>
+  <div class="output-line"><span class="output-arrow"> </span> Grade:  A</div>
+</div>
+<div class="explain-text">
+<p><strong>Format specifiers</strong> tell printf what type to print: <code>%d</code> for int, <code>%f</code> for float (<code>%.2f</code> = 2 decimal places), <code>%c</code> for char, <code>%s</code> for strings.</p>
+</div>`,
+      viz: 'memory_vars',
+      challenge: {
+        color: 'var(--l1)',
+        icon: '🎯',
+        label: 'Challenge 1.1',
+        text: 'Declare three variables: your <strong>age</strong> (int), your <strong>favorite number</strong> as a float (like 7.5), and the <strong>first letter of your name</strong> as a char. Print all three with appropriate labels.',
+        hint: 'Use int for age, float for the number, char for the letter. Printf needs %d, %f, and %c respectively.',
+        answer: `<span class="pp">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">int</span>   age    = <span class="nm">20</span>;
+    <span class="kw">float</span> fav    = <span class="nm">7.5f</span>;
+    <span class="kw">char</span>  letter = <span class="st">'J'</span>;
+
+    <span class="fn">printf</span>(<span class="st">"My age: %d\n"</span>, age);
+    <span class="fn">printf</span>(<span class="st">"Fav number: %.1f\n"</span>, fav);
+    <span class="fn">printf</span>(<span class="st">"Initial: %c\n"</span>, letter);
+    <span class="kw">return</span> <span class="nm">0</span>;
+}`
+      }
+    },
+    {
+      title: 'Arithmetic & Operators',
+      tabs: ['Lesson','Visualizer','Challenge'],
+      lesson: `
+<div class="explain-text">
+<p>C supports all the arithmetic you'd expect, plus one tricky one: <strong>integer division</strong>. When you divide two ints, C throws away the remainder — <code>7 / 2</code> gives <code>3</code>, not <code>3.5</code>.</p>
+<p>The <strong>modulo operator <code>%</code></strong> gives you the remainder: <code>7 % 2</code> gives <code>1</code>. This is incredibly useful for checking if a number is even, wrapping around, and much more.</p>
+</div>
+<div class="code-wrap">
+  <div class="code-bar"><div class="code-dots"><div class="code-dot" style="background:#ff5f57"></div><div class="code-dot" style="background:#ffbd2e"></div><div class="code-dot" style="background:#28c840"></div></div><div class="code-bar-label">arithmetic.c</div></div>
+  <pre class="code"><span class="pp">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">int</span> a = <span class="nm">17</span>, b = <span class="nm">5</span>;
+
+    <span class="fn">printf</span>(<span class="st">"%d + %d = %d\n"</span>, a, b, a <span class="op">+</span> b);
+    <span class="fn">printf</span>(<span class="st">"%d - %d = %d\n"</span>, a, b, a <span class="op">-</span> b);
+    <span class="fn">printf</span>(<span class="st">"%d * %d = %d\n"</span>, a, b, a <span class="op">*</span> b);
+    <span class="fn">printf</span>(<span class="st">"%d / %d = %d\n"</span>, a, b, a <span class="op">/</span> b); <span class="cm">// 3!</span>
+    <span class="fn">printf</span>(<span class="st">"%d %% %d = %d\n"</span>, a, b, a <span class="op">%</span> b); <span class="cm">// 2!</span>
+
+    <span class="cm">/* Cast to float for real division */</span>
+    <span class="fn">printf</span>(<span class="st">"%.2f / %d = %.2f\n"</span>, (<span class="kw">float</span>)a, b, (<span class="kw">float</span>)a <span class="op">/</span> b);
+
+    <span class="kw">return</span> <span class="nm">0</span>;
+}</pre>
+</div>
+<div class="output-box">
+  <div class="output-label">Output</div>
+  <div class="output-line"><span class="output-arrow">$</span> 17 + 5 = 22</div>
+  <div class="output-line"><span class="output-arrow"> </span> 17 - 5 = 12</div>
+  <div class="output-line"><span class="output-arrow"> </span> 17 * 5 = 85</div>
+  <div class="output-line"><span class="output-arrow"> </span> 17 / 5 = 3</div>
+  <div class="output-line"><span class="output-arrow"> </span> 17 % 5 = 2</div>
+  <div class="output-line"><span class="output-arrow"> </span> 17.00 / 5 = 3.40</div>
+</div>`,
+      viz: 'arithmetic_viz',
+      challenge: {
+        color: 'var(--l1)',
+        icon: '🧮',
+        label: 'Challenge 1.2',
+        text: 'Write a program that calculates how many <strong>full weeks</strong> and <strong>leftover days</strong> fit into a given number of days (e.g., 23 days = 3 weeks and 2 days). Use <code>/ </code> and <code>%</code>.',
+        hint: 'weeks = days / 7, leftover = days % 7',
+        answer: `<span class="pp">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">int</span> days    = <span class="nm">23</span>;
+    <span class="kw">int</span> weeks   = days <span class="op">/</span> <span class="nm">7</span>;
+    <span class="kw">int</span> leftover = days <span class="op">%</span> <span class="nm">7</span>;
+
+    <span class="fn">printf</span>(<span class="st">"%d days = %d weeks and %d days\n"</span>,
+           days, weeks, leftover);
+    <span class="kw">return</span> <span class="nm">0</span>;
+}`
+      }
+    },
+    {
+      title: 'Reading User Input',
+      tabs: ['Lesson','Challenge'],
+      lesson: `
+<div class="explain-text">
+<p><strong>scanf</strong> reads input from the keyboard. It works like printf in reverse — you give it a format string and variable addresses using <code>&amp;</code> (the "address-of" operator).</p>
+<p>The <code>&amp;</code> tells scanf <em>where in memory</em> to store what the user types. Without it, your program will crash. (You'll understand why when you learn pointers!)</p>
+</div>
+<div class="code-wrap">
+  <div class="code-bar"><div class="code-dots"><div class="code-dot" style="background:#ff5f57"></div><div class="code-dot" style="background:#ffbd2e"></div><div class="code-dot" style="background:#28c840"></div></div><div class="code-bar-label">input.c</div></div>
+  <pre class="code"><span class="pp">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">int</span> birth_year;
+
+    <span class="fn">printf</span>(<span class="st">"Enter your birth year: "</span>);
+    <span class="fn">scanf</span>(<span class="st">"%d"</span>, <span class="op">&amp;</span>birth_year);
+
+    <span class="kw">int</span> age = <span class="nm">2025</span> <span class="op">-</span> birth_year;
+    <span class="fn">printf</span>(<span class="st">"You are approximately %d years old.\n"</span>, age);
+
+    <span class="kw">return</span> <span class="nm">0</span>;
+}</pre>
+</div>
+<div class="output-box">
+  <div class="output-label">Sample Run</div>
+  <div class="output-line"><span class="output-arrow">$</span> Enter your birth year: <span style="color:#fff">2003</span></div>
+  <div class="output-line"><span class="output-arrow"> </span> You are approximately 22 years old.</div>
+</div>`,
+      viz: null,
+      challenge: {
+        color: 'var(--l1)',
+        icon: '💬',
+        label: 'Challenge 1.3',
+        text: 'Write a program that asks the user for the <strong>length and width</strong> of a rectangle, then prints the <strong>area</strong> and <strong>perimeter</strong>.',
+        hint: 'area = length * width, perimeter = 2 * (length + width). Use two scanf calls or one with two format specifiers.',
+        answer: `<span class="pp">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">float</span> l, w;
+    <span class="fn">printf</span>(<span class="st">"Length: "</span>);  <span class="fn">scanf</span>(<span class="st">"%f"</span>, <span class="op">&amp;</span>l);
+    <span class="fn">printf</span>(<span class="st">"Width: "</span>);   <span class="fn">scanf</span>(<span class="st">"%f"</span>, <span class="op">&amp;</span>w);
+    <span class="fn">printf</span>(<span class="st">"Area: %.2f\n"</span>, l <span class="op">*</span> w);
+    <span class="fn">printf</span>(<span class="st">"Perimeter: %.2f\n"</span>, <span class="nm">2</span> <span class="op">*</span> (l <span class="op">+</span> w));
+    <span class="kw">return</span> <span class="nm">0</span>;
+}`
+      }
+    }
+  ]
+},
+
+// ─────────────────────────────────────────────────────────────
+// LEVEL 2: Control Flow
+// ─────────────────────────────────────────────────────────────
+{
+  color: 'var(--l2)',
+  tag: 'Level 2',
+  title: 'Control Flow',
+  concepts: [
+    { icon: '🔀', name: 'if / else', desc: 'Make decisions based on conditions' },
+    { icon: '🔁', name: 'for loop', desc: 'Repeat a known number of times' },
+    { icon: '🔄', name: 'while loop', desc: 'Repeat while a condition is true' },
+    { icon: '🎛️', name: 'switch', desc: 'Branch on a specific value' },
+    { icon: '🚦', name: 'Operators', desc: '==  !=  <  >  &&  ||  !' },
+  ],
+  quickref: [
+    { type: '==',  desc: 'equal to',       ex: 'a == b' },
+    { type: '!=',  desc: 'not equal',       ex: 'a != b' },
+    { type: '&&',  desc: 'AND',             ex: 'a>0 && b>0' },
+    { type: '||',  desc: 'OR',              ex: 'a>0 || b>0' },
+    { type: '%',   desc: 'remainder',       ex: 'n%2==0' },
+  ],
+  lessons: [
+    {
+      title: 'If / Else — Making Decisions',
+      tabs: ['Lesson','Visualizer','Challenge'],
+      lesson: `
+<div class="explain-text">
+<p><strong>if/else</strong> lets your program choose between paths. The condition inside <code>( )</code> evaluates to either <em>true (1)</em> or <em>false (0)</em>. C treats any non-zero value as true.</p>
+<p>You can chain conditions with <strong>else if</strong>. Only one branch runs — the first one whose condition is true.</p>
+</div>
+<div class="code-wrap">
+  <div class="code-bar"><div class="code-dots"><div class="code-dot" style="background:#ff5f57"></div><div class="code-dot" style="background:#ffbd2e"></div><div class="code-dot" style="background:#28c840"></div></div><div class="code-bar-label">grades.c</div></div>
+  <pre class="code"><span class="pp">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">int</span> score;
+    <span class="fn">printf</span>(<span class="st">"Enter your score (0-100): "</span>);
+    <span class="fn">scanf</span>(<span class="st">"%d"</span>, <span class="op">&amp;</span>score);
+
+    <span class="kw">if</span> (score <span class="op">&gt;=</span> <span class="nm">90</span>) {
+        <span class="fn">printf</span>(<span class="st">"Grade: A — Excellent!\n"</span>);
+    } <span class="kw">else if</span> (score <span class="op">&gt;=</span> <span class="nm">75</span>) {
+        <span class="fn">printf</span>(<span class="st">"Grade: B — Good job!\n"</span>);
+    } <span class="kw">else if</span> (score <span class="op">&gt;=</span> <span class="nm">60</span>) {
+        <span class="fn">printf</span>(<span class="st">"Grade: C — Passing.\n"</span>);
+    } <span class="kw">else</span> {
+        <span class="fn">printf</span>(<span class="st">"Grade: F — Study harder!\n"</span>);
+    }
+
+    <span class="kw">return</span> <span class="nm">0</span>;
+}</pre>
+</div>`,
+      viz: 'if_flow',
+      challenge: {
+        color: 'var(--l2)',
+        icon: '🎯',
+        label: 'Challenge 2.1',
+        text: 'Write a program that reads a number and prints whether it is <strong>positive</strong>, <strong>negative</strong>, or <strong>zero</strong>. Then extend it: if positive, also say if it\'s <strong>even or odd</strong>.',
+        hint: 'Check n > 0, n < 0, or n == 0. For even/odd, use n % 2 == 0.',
+        answer: `<span class="kw">if</span> (n <span class="op">&gt;</span> <span class="nm">0</span>) {
+    <span class="fn">printf</span>(<span class="st">"Positive\n"</span>);
+    <span class="kw">if</span> (n <span class="op">%</span> <span class="nm">2</span> <span class="op">==</span> <span class="nm">0</span>) <span class="fn">printf</span>(<span class="st">"and even\n"</span>);
+    <span class="kw">else</span>             <span class="fn">printf</span>(<span class="st">"and odd\n"</span>);
+} <span class="kw">else if</span> (n <span class="op">&lt;</span> <span class="nm">0</span>) {
+    <span class="fn">printf</span>(<span class="st">"Negative\n"</span>);
+} <span class="kw">else</span> {
+    <span class="fn">printf</span>(<span class="st">"Zero\n"</span>);
+}`
+      }
+    },
+    {
+      title: 'For Loops — Counting',
+      tabs: ['Lesson','Visualizer','Challenge'],
+      lesson: `
+<div class="explain-text">
+<p>A <strong>for loop</strong> has three parts: <em>initialization</em> (runs once), <em>condition</em> (checked before each iteration), and <em>update</em> (runs after each iteration).</p>
+<p>The pattern <code>for (int i = 0; i < n; i++)</code> is the most common loop in C — you'll write it hundreds of times. Notice it goes from <strong>0 to n-1</strong>, giving you exactly n iterations.</p>
+</div>
+<div class="code-wrap">
+  <div class="code-bar"><div class="code-dots"><div class="code-dot" style="background:#ff5f57"></div><div class="code-dot" style="background:#ffbd2e"></div><div class="code-dot" style="background:#28c840"></div></div><div class="code-bar-label">loops.c</div></div>
+  <pre class="code"><span class="pp">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="cm">/* Multiplication table for 7 */</span>
+    <span class="fn">printf</span>(<span class="st">"--- 7x table ---\n"</span>);
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="nm">1</span>; i <span class="op">&lt;=</span> <span class="nm">10</span>; i<span class="op">++</span>) {
+        <span class="fn">printf</span>(<span class="st">"7 x %2d = %d\n"</span>, i, <span class="nm">7</span> <span class="op">*</span> i);
+    }
+
+    <span class="cm">/* Sum 1 to 100 */</span>
+    <span class="kw">int</span> sum = <span class="nm">0</span>;
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="nm">1</span>; i <span class="op">&lt;=</span> <span class="nm">100</span>; i<span class="op">++</span>) {
+        sum <span class="op">+=</span> i;    <span class="cm">// same as: sum = sum + i</span>
+    }
+    <span class="fn">printf</span>(<span class="st">"Sum 1..100 = %d\n"</span>, sum);
+
+    <span class="kw">return</span> <span class="nm">0</span>;
+}</pre>
+</div>
+<div class="output-box">
+  <div class="output-label">Output (partial)</div>
+  <div class="output-line"><span class="output-arrow">$</span> --- 7x table ---</div>
+  <div class="output-line"><span class="output-arrow"> </span> 7 x  1 = 7</div>
+  <div class="output-line"><span class="output-arrow"> </span> 7 x  2 = 14</div>
+  <div class="output-line"><span class="output-arrow"> </span> ...   </div>
+  <div class="output-line"><span class="output-arrow"> </span> Sum 1..100 = 5050</div>
+</div>`,
+      viz: 'for_loop_viz',
+      challenge: {
+        color: 'var(--l2)',
+        icon: '⭐',
+        label: 'Challenge 2.2',
+        text: 'Print a <strong>triangle of stars</strong> using nested loops. Line 1 has 1 star, line 2 has 2, up to line 5:<br><br><code>*</code><br><code>**</code><br><code>***</code><br><code>****</code><br><code>*****</code>',
+        hint: 'Outer loop: rows 1..5. Inner loop: print row_number stars. After inner loop, print \\n.',
+        answer: `<span class="kw">for</span> (<span class="kw">int</span> row = <span class="nm">1</span>; row <span class="op">&lt;=</span> <span class="nm">5</span>; row<span class="op">++</span>) {
+    <span class="kw">for</span> (<span class="kw">int</span> col = <span class="nm">1</span>; col <span class="op">&lt;=</span> row; col<span class="op">++</span>) {
+        <span class="fn">printf</span>(<span class="st">"*"</span>);
+    }
+    <span class="fn">printf</span>(<span class="st">"\n"</span>);
+}`
+      }
+    },
+    {
+      title: 'While Loops & Guessing Game',
+      tabs: ['Lesson','Challenge'],
+      lesson: `
+<div class="explain-text">
+<p>A <strong>while loop</strong> keeps running as long as its condition is true. Use it when you don't know in advance how many times to loop — like waiting for the right user input.</p>
+<p>The <strong>do-while</strong> variant runs the body <em>at least once</em>, then checks the condition. Perfect for menus and input validation.</p>
+</div>
+<div class="code-wrap">
+  <div class="code-bar"><div class="code-dots"><div class="code-dot" style="background:#ff5f57"></div><div class="code-dot" style="background:#ffbd2e"></div><div class="code-dot" style="background:#28c840"></div></div><div class="code-bar-label">guess.c</div></div>
+  <pre class="code"><span class="pp">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+<span class="pp">#include</span> <span class="st">&lt;stdlib.h&gt;</span>
+<span class="pp">#include</span> <span class="st">&lt;time.h&gt;</span>
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="fn">srand</span>(<span class="fn">time</span>(<span class="nm">NULL</span>));
+    <span class="kw">int</span> secret = <span class="fn">rand</span>() <span class="op">%</span> <span class="nm">100</span> <span class="op">+</span> <span class="nm">1</span>;
+    <span class="kw">int</span> guess, tries = <span class="nm">0</span>;
+
+    <span class="fn">printf</span>(<span class="st">"Guess 1-100:\n"</span>);
+
+    <span class="kw">do</span> {
+        <span class="fn">scanf</span>(<span class="st">"%d"</span>, <span class="op">&amp;</span>guess);
+        tries<span class="op">++</span>;
+        <span class="kw">if</span>      (guess <span class="op">&lt;</span> secret) <span class="fn">printf</span>(<span class="st">"Too low!\n"</span>);
+        <span class="kw">else if</span> (guess <span class="op">&gt;</span> secret) <span class="fn">printf</span>(<span class="st">"Too high!\n"</span>);
+    } <span class="kw">while</span> (guess <span class="op">!=</span> secret);
+
+    <span class="fn">printf</span>(<span class="st">"Got it in %d tries!\n"</span>, tries);
+    <span class="kw">return</span> <span class="nm">0</span>;
+}</pre>
+</div>`,
+      viz: null,
+      challenge: {
+        color: 'var(--l2)',
+        icon: '🔢',
+        label: 'Challenge 2.3 — FizzBuzz',
+        text: 'The classic. Print numbers 1–30. But: if divisible by 3, print <strong>Fizz</strong>. If divisible by 5, print <strong>Buzz</strong>. If both, print <strong>FizzBuzz</strong>.',
+        hint: 'Check FizzBuzz FIRST (both conditions), then Fizz, then Buzz, then the number.',
+        answer: `<span class="kw">for</span> (<span class="kw">int</span> i = <span class="nm">1</span>; i <span class="op">&lt;=</span> <span class="nm">30</span>; i<span class="op">++</span>) {
+    <span class="kw">if</span>      (i <span class="op">%</span> <span class="nm">15</span> <span class="op">==</span> <span class="nm">0</span>) <span class="fn">printf</span>(<span class="st">"FizzBuzz\n"</span>);
+    <span class="kw">else if</span> (i <span class="op">%</span>  <span class="nm">3</span> <span class="op">==</span> <span class="nm">0</span>) <span class="fn">printf</span>(<span class="st">"Fizz\n"</span>);
+    <span class="kw">else if</span> (i <span class="op">%</span>  <span class="nm">5</span> <span class="op">==</span> <span class="nm">0</span>) <span class="fn">printf</span>(<span class="st">"Buzz\n"</span>);
+    <span class="kw">else</span>                   <span class="fn">printf</span>(<span class="st">"%d\n"</span>, i);
+}`
+      }
+    }
+  ]
+},
+
+// ─────────────────────────────────────────────────────────────
+// LEVEL 3: Functions
+// ─────────────────────────────────────────────────────────────
+{
+  color: 'var(--l3)',
+  tag: 'Level 3',
+  title: 'Functions',
+  concepts: [
+    { icon: '🧩', name: 'Function', desc: 'A named block of code you can reuse' },
+    { icon: '📥', name: 'Parameters', desc: 'Inputs the function receives' },
+    { icon: '📤', name: 'Return value', desc: 'What the function sends back' },
+    { icon: '🌍', name: 'Scope', desc: 'Where a variable is visible' },
+    { icon: '🔄', name: 'Recursion', desc: 'A function that calls itself' },
+  ],
+  quickref: [
+    { type: 'void',   desc: 'returns nothing',    ex: 'void greet()' },
+    { type: 'int',    desc: 'returns integer',     ex: 'int add(int a, int b)' },
+    { type: 'return', desc: 'exit + send value',   ex: 'return a+b;' },
+    { type: 'call',   desc: 'use a function',      ex: 'add(3, 4)' },
+  ],
+  lessons: [
+    {
+      title: 'Writing Your First Function',
+      tabs: ['Lesson','Visualizer','Challenge'],
+      lesson: `
+<div class="explain-text">
+<p>A <strong>function</strong> is a named, reusable block of code. Instead of copy-pasting the same logic, you write it once and <em>call</em> it by name whenever you need it.</p>
+<p>Every function has: a <strong>return type</strong> (what kind of value it gives back), a <strong>name</strong>, <strong>parameters</strong> (inputs), and a <strong>body</strong>. Use <code>void</code> if it returns nothing.</p>
+</div>
+<div class="code-wrap">
+  <div class="code-bar"><div class="code-dots"><div class="code-dot" style="background:#ff5f57"></div><div class="code-dot" style="background:#ffbd2e"></div><div class="code-dot" style="background:#28c840"></div></div><div class="code-bar-label">functions.c</div></div>
+  <pre class="code"><span class="pp">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+
+<span class="cm">/* Function: takes two ints, returns their max */</span>
+<span class="kw">int</span> <span class="fn">max</span>(<span class="kw">int</span> a, <span class="kw">int</span> b) {
+    <span class="kw">if</span> (a <span class="op">&gt;</span> b) <span class="kw">return</span> a;
+    <span class="kw">else</span>        <span class="kw">return</span> b;
+}
+
+<span class="cm">/* Function: prints a greeting, returns nothing */</span>
+<span class="kw">void</span> <span class="fn">greet</span>(<span class="kw">char</span> name[]) {
+    <span class="fn">printf</span>(<span class="st">"Hello, %s!\n"</span>, name);
+}
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="fn">greet</span>(<span class="st">"Alice"</span>);
+    <span class="fn">greet</span>(<span class="st">"Bob"</span>);
+
+    <span class="kw">int</span> result = <span class="fn">max</span>(<span class="nm">42</span>, <span class="nm">17</span>);
+    <span class="fn">printf</span>(<span class="st">"Max of 42 and 17 is %d\n"</span>, result);
+
+    <span class="kw">return</span> <span class="nm">0</span>;
+}</pre>
+</div>
+<div class="output-box">
+  <div class="output-label">Output</div>
+  <div class="output-line"><span class="output-arrow">$</span> Hello, Alice!</div>
+  <div class="output-line"><span class="output-arrow"> </span> Hello, Bob!</div>
+  <div class="output-line"><span class="output-arrow"> </span> Max of 42 and 17 is 42</div>
+</div>`,
+      viz: 'stack_viz',
+      challenge: {
+        color: 'var(--l3)',
+        icon: '🔢',
+        label: 'Challenge 3.1',
+        text: 'Write a function <code>int is_prime(int n)</code> that returns <strong>1</strong> if n is prime, <strong>0</strong> if not. Then use it to print all prime numbers from 2 to 50.',
+        hint: 'A number is prime if nothing from 2 to n-1 divides it evenly. Use a for loop with % to check divisibility.',
+        answer: `<span class="kw">int</span> <span class="fn">is_prime</span>(<span class="kw">int</span> n) {
+    <span class="kw">if</span> (n <span class="op">&lt;</span> <span class="nm">2</span>) <span class="kw">return</span> <span class="nm">0</span>;
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="nm">2</span>; i <span class="op">&lt;</span> n; i<span class="op">++</span>)
+        <span class="kw">if</span> (n <span class="op">%</span> i <span class="op">==</span> <span class="nm">0</span>) <span class="kw">return</span> <span class="nm">0</span>;
+    <span class="kw">return</span> <span class="nm">1</span>;
+}
+
+<span class="kw">for</span> (<span class="kw">int</span> i = <span class="nm">2</span>; i <span class="op">&lt;=</span> <span class="nm">50</span>; i<span class="op">++</span>)
+    <span class="kw">if</span> (<span class="fn">is_prime</span>(i)) <span class="fn">printf</span>(<span class="st">"%d "</span>, i);`
+      }
+    },
+    {
+      title: 'Recursion — The Mirror Trick',
+      tabs: ['Lesson','Visualizer','Challenge'],
+      lesson: `
+<div class="explain-text">
+<p><strong>Recursion</strong> is when a function calls <em>itself</em>. This sounds circular — and it is! The trick is the <strong>base case</strong>: a condition where the function stops calling itself and just returns.</p>
+<p>Every recursive function needs: a <em>base case</em> (stop condition) and a <em>recursive case</em> (smaller version of same problem). Without a base case, you get infinite recursion — a crash.</p>
+</div>
+<div class="code-wrap">
+  <div class="code-bar"><div class="code-dots"><div class="code-dot" style="background:#ff5f57"></div><div class="code-dot" style="background:#ffbd2e"></div><div class="code-dot" style="background:#28c840"></div></div><div class="code-bar-label">recursion.c</div></div>
+  <pre class="code"><span class="pp">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+
+<span class="cm">/* factorial(5) = 5 * factorial(4)
+                      = 5 * 4 * factorial(3)
+                              = 5 * 4 * 3 * 2 * 1 */</span>
+<span class="kw">int</span> <span class="fn">factorial</span>(<span class="kw">int</span> n) {
+    <span class="kw">if</span> (n <span class="op">&lt;=</span> <span class="nm">1</span>) <span class="kw">return</span> <span class="nm">1</span>;      <span class="cm">// base case</span>
+    <span class="kw">return</span> n <span class="op">*</span> <span class="fn">factorial</span>(n <span class="op">-</span> <span class="nm">1</span>); <span class="cm">// recursive case</span>
+}
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="nm">0</span>; i <span class="op">&lt;=</span> <span class="nm">7</span>; i<span class="op">++</span>)
+        <span class="fn">printf</span>(<span class="st">"%d! = %d\n"</span>, i, <span class="fn">factorial</span>(i));
+    <span class="kw">return</span> <span class="nm">0</span>;
+}</pre>
+</div>
+<div class="output-box">
+  <div class="output-label">Output</div>
+  <div class="output-line"><span class="output-arrow">$</span> 0! = 1 &nbsp;&nbsp;  1! = 1 &nbsp;&nbsp;  2! = 2</div>
+  <div class="output-line"><span class="output-arrow"> </span> 3! = 6 &nbsp;&nbsp;  4! = 24 &nbsp; 5! = 120</div>
+  <div class="output-line"><span class="output-arrow"> </span> 6! = 720 &nbsp;  7! = 5040</div>
+</div>`,
+      viz: 'recursion_viz',
+      challenge: {
+        color: 'var(--l3)',
+        icon: '🐇',
+        label: 'Challenge 3.2 — Fibonacci',
+        text: 'Write a recursive function <code>int fib(int n)</code> that returns the nth Fibonacci number (0,1,1,2,3,5,8,13...). Print the first 10 Fibonacci numbers.',
+        hint: 'fib(0)=0, fib(1)=1, fib(n)=fib(n-1)+fib(n-2). These are your base cases and recursive case.',
+        answer: `<span class="kw">int</span> <span class="fn">fib</span>(<span class="kw">int</span> n) {
+    <span class="kw">if</span> (n <span class="op">&lt;=</span> <span class="nm">0</span>) <span class="kw">return</span> <span class="nm">0</span>;
+    <span class="kw">if</span> (n <span class="op">==</span> <span class="nm">1</span>) <span class="kw">return</span> <span class="nm">1</span>;
+    <span class="kw">return</span> <span class="fn">fib</span>(n<span class="op">-</span><span class="nm">1</span>) <span class="op">+</span> <span class="fn">fib</span>(n<span class="op">-</span><span class="nm">2</span>);
+}
+<span class="kw">for</span> (<span class="kw">int</span> i=<span class="nm">0</span>; i<span class="op">&lt;</span><span class="nm">10</span>; i<span class="op">++</span>)
+    <span class="fn">printf</span>(<span class="st">"%d "</span>, <span class="fn">fib</span>(i));`
+      }
+    }
+  ]
+},
+
+// ─────────────────────────────────────────────────────────────
+// LEVEL 4: Arrays & Strings
+// ─────────────────────────────────────────────────────────────
+{
+  color: 'var(--l4)',
+  tag: 'Level 4',
+  title: 'Arrays & Strings',
+  concepts: [
+    { icon: '📋', name: 'Array', desc: 'Sequence of same-type values in memory' },
+    { icon: '🔢', name: 'Indexing', desc: 'Access element by position (0-based)' },
+    { icon: '🔤', name: 'String', desc: 'Array of chars ending with \\0' },
+    { icon: '📚', name: 'string.h', desc: 'strlen, strcpy, strcat, strcmp' },
+    { icon: '🔲', name: '2D arrays', desc: 'Rows and columns — a grid' },
+  ],
+  quickref: [
+    { type: 'int a[5]',    desc: 'array of 5 ints',      ex: 'a[0]..a[4]' },
+    { type: 'char s[20]',  desc: 'string up to 19 chars', ex: 's = "hello"' },
+    { type: 'strlen(s)',   desc: 'length of string',      ex: 'strlen("hi")=2' },
+    { type: 'strcmp(a,b)', desc: '0 if equal',            ex: 'if(!strcmp(...))' },
+  ],
+  lessons: [
+    {
+      title: 'Arrays — Lists of Values',
+      tabs: ['Lesson','Visualizer','Challenge'],
+      lesson: `
+<div class="explain-text">
+<p>An <strong>array</strong> is a fixed-size sequence of values of the <em>same type</em>, stored contiguously in memory. You access elements by <strong>index</strong>, starting at <code>0</code>.</p>
+<p>Arrays and loops are best friends. The classic pattern is <code>for (int i = 0; i &lt; size; i++)</code> to visit every element. C <em>does not</em> check if your index is valid — go out of bounds and undefined chaos ensues.</p>
+</div>
+<div class="code-wrap">
+  <div class="code-bar"><div class="code-dots"><div class="code-dot" style="background:#ff5f57"></div><div class="code-dot" style="background:#ffbd2e"></div><div class="code-dot" style="background:#28c840"></div></div><div class="code-bar-label">arrays.c</div></div>
+  <pre class="code"><span class="pp">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">int</span> scores[<span class="nm">5</span>] = {<span class="nm">88</span>, <span class="nm">72</span>, <span class="nm">95</span>, <span class="nm">61</span>, <span class="nm">80</span>};
+    <span class="kw">int</span> sum = <span class="nm">0</span>, max = scores[<span class="nm">0</span>];
+
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="nm">0</span>; i <span class="op">&lt;</span> <span class="nm">5</span>; i<span class="op">++</span>) {
+        sum <span class="op">+=</span> scores[i];
+        <span class="kw">if</span> (scores[i] <span class="op">&gt;</span> max) max = scores[i];
+    }
+
+    <span class="fn">printf</span>(<span class="st">"Average: %.1f\n"</span>, (<span class="kw">float</span>)sum <span class="op">/</span> <span class="nm">5</span>);
+    <span class="fn">printf</span>(<span class="st">"Max:     %d\n"</span>, max);
+
+    <span class="kw">return</span> <span class="nm">0</span>;
+}</pre>
+</div>`,
+      viz: 'array_viz',
+      challenge: {
+        color: 'var(--l4)',
+        icon: '🔄',
+        label: 'Challenge 4.1 — Reverse an Array',
+        text: 'Fill an array with values 1–8. Then <strong>reverse it in place</strong> (without creating a second array) and print it.',
+        hint: 'Swap arr[0] with arr[n-1], arr[1] with arr[n-2], etc. Loop from 0 to n/2.',
+        answer: `<span class="kw">int</span> arr[] = {<span class="nm">1</span>,<span class="nm">2</span>,<span class="nm">3</span>,<span class="nm">4</span>,<span class="nm">5</span>,<span class="nm">6</span>,<span class="nm">7</span>,<span class="nm">8</span>};
+<span class="kw">int</span> n = <span class="nm">8</span>;
+<span class="kw">for</span> (<span class="kw">int</span> i = <span class="nm">0</span>; i <span class="op">&lt;</span> n<span class="op">/</span><span class="nm">2</span>; i<span class="op">++</span>) {
+    <span class="kw">int</span> tmp = arr[i];
+    arr[i] = arr[n<span class="op">-</span><span class="nm">1</span><span class="op">-</span>i];
+    arr[n<span class="op">-</span><span class="nm">1</span><span class="op">-</span>i] = tmp;
+}`
+      }
+    },
+    {
+      title: 'Strings — Arrays of Characters',
+      tabs: ['Lesson','Challenge'],
+      lesson: `
+<div class="explain-text">
+<p>In C, a <strong>string is just an array of chars</strong> with a special <em>null terminator</em> <code>'\\0'</code> at the end. This zero byte tells functions where the string ends.</p>
+<p><code>"Hello"</code> is stored as <code>{'H','e','l','l','o','\\0'}</code> — 6 bytes. Always allocate one extra byte for the terminator, or you'll get mysterious bugs.</p>
+</div>
+<div class="code-wrap">
+  <div class="code-bar"><div class="code-dots"><div class="code-dot" style="background:#ff5f57"></div><div class="code-dot" style="background:#ffbd2e"></div><div class="code-dot" style="background:#28c840"></div></div><div class="code-bar-label">strings.c</div></div>
+  <pre class="code"><span class="pp">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+<span class="pp">#include</span> <span class="st">&lt;string.h&gt;</span>
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">char</span> name[<span class="nm">50</span>];
+    <span class="fn">printf</span>(<span class="st">"Your name: "</span>);
+    <span class="fn">scanf</span>(<span class="st">"%s"</span>, name);  <span class="cm">/* no & for strings! */</span>
+
+    <span class="fn">printf</span>(<span class="st">"Hello %s, your name has %d letters.\n"</span>,
+           name, (<span class="kw">int</span>)<span class="fn">strlen</span>(name));
+
+    <span class="cm">/* Access individual characters */</span>
+    <span class="fn">printf</span>(<span class="st">"First letter: %c\n"</span>, name[<span class="nm">0</span>]);
+    <span class="fn">printf</span>(<span class="st">"Last letter:  %c\n"</span>, name[<span class="fn">strlen</span>(name)<span class="op">-</span><span class="nm">1</span>]);
+
+    <span class="kw">return</span> <span class="nm">0</span>;
+}</pre>
+</div>`,
+      viz: null,
+      challenge: {
+        color: 'var(--l4)',
+        icon: '🔁',
+        label: 'Challenge 4.2 — Palindrome Checker',
+        text: 'Write a function that checks if a string is a <strong>palindrome</strong> (reads the same forwards and backwards — like "racecar" or "level").',
+        hint: 'Compare s[0] with s[n-1], s[1] with s[n-2], etc. If any pair differs, not a palindrome.',
+        answer: `<span class="kw">int</span> <span class="fn">is_palindrome</span>(<span class="kw">char</span> s[]) {
+    <span class="kw">int</span> n = <span class="fn">strlen</span>(s);
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="nm">0</span>; i <span class="op">&lt;</span> n<span class="op">/</span><span class="nm">2</span>; i<span class="op">++</span>)
+        <span class="kw">if</span> (s[i] <span class="op">!=</span> s[n<span class="op">-</span><span class="nm">1</span><span class="op">-</span>i]) <span class="kw">return</span> <span class="nm">0</span>;
+    <span class="kw">return</span> <span class="nm">1</span>;
+}`
+      }
+    }
+  ]
+},
+
+// ─────────────────────────────────────────────────────────────
+// LEVEL 5: Pointers
+// ─────────────────────────────────────────────────────────────
+{
+  color: 'var(--l5)',
+  tag: 'Level 5',
+  title: 'Pointers',
+  concepts: [
+    { icon: '📍', name: 'Pointer', desc: 'A variable that stores a memory address' },
+    { icon: '&amp;', name: 'Address-of &amp;', desc: 'Get the address of a variable' },
+    { icon: '*', name: 'Dereference *', desc: 'Follow pointer to read/write value' },
+    { icon: '📦', name: 'malloc', desc: 'Request memory from the heap at runtime' },
+    { icon: '🗑️', name: 'free', desc: 'Return heap memory when done' },
+  ],
+  quickref: [
+    { type: 'int *p',   desc: 'pointer to int',        ex: 'int *p;' },
+    { type: 'p = &a',   desc: 'point p to variable a', ex: 'p = &age;' },
+    { type: '*p',       desc: 'value at address p',    ex: '*p = 42;' },
+    { type: 'malloc',   desc: 'allocate heap memory',  ex: 'malloc(10*sizeof(int))' },
+    { type: 'free(p)',  desc: 'release heap memory',   ex: 'free(p);' },
+  ],
+  lessons: [
+    {
+      title: 'Pointers — Addresses in Memory',
+      tabs: ['Lesson','Visualizer','Challenge'],
+      lesson: `
+<div class="explain-text">
+<p>Every variable lives at a specific address in RAM. A <strong>pointer</strong> is a variable that stores one of these addresses — it <em>points</em> to where another variable lives.</p>
+<p>Use <code>&amp;</code> to get a variable's address. Use <code>*</code> to <em>dereference</em> a pointer (follow it to read or write the value it points to). This is how C allows functions to modify their caller's variables.</p>
+</div>
+<div class="code-wrap">
+  <div class="code-bar"><div class="code-dots"><div class="code-dot" style="background:#ff5f57"></div><div class="code-dot" style="background:#ffbd2e"></div><div class="code-dot" style="background:#28c840"></div></div><div class="code-bar-label">pointers.c</div></div>
+  <pre class="code"><span class="pp">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+
+<span class="kw">void</span> <span class="fn">double_it</span>(<span class="kw">int</span> <span class="op">*</span>p) {
+    <span class="op">*</span>p = <span class="op">*</span>p <span class="op">*</span> <span class="nm">2</span>;  <span class="cm">/* modify the original! */</span>
+}
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">int</span>  x   = <span class="nm">5</span>;
+    <span class="kw">int</span> <span class="op">*</span>ptr = <span class="op">&amp;</span>x;    <span class="cm">/* ptr holds the address of x */</span>
+
+    <span class="fn">printf</span>(<span class="st">"x   = %d\n"</span>, x);
+    <span class="fn">printf</span>(<span class="st">"ptr = %p\n"</span>, ptr);   <span class="cm">/* address */</span>
+    <span class="fn">printf</span>(<span class="st">"*ptr= %d\n"</span>, <span class="op">*</span>ptr); <span class="cm">/* value at address */</span>
+
+    <span class="fn">double_it</span>(<span class="op">&amp;</span>x);
+    <span class="fn">printf</span>(<span class="st">"After double_it: x = %d\n"</span>, x);
+
+    <span class="kw">return</span> <span class="nm">0</span>;
+}</pre>
+</div>
+<div class="output-box">
+  <div class="output-label">Output</div>
+  <div class="output-line"><span class="output-arrow">$</span> x   = 5</div>
+  <div class="output-line"><span class="output-arrow"> </span> ptr = 0x7ffe4a3b1c2c  (some address)</div>
+  <div class="output-line"><span class="output-arrow"> </span> *ptr= 5</div>
+  <div class="output-line"><span class="output-arrow"> </span> After double_it: x = 10</div>
+</div>`,
+      viz: 'pointer_viz',
+      challenge: {
+        color: 'var(--l5)',
+        icon: '🔀',
+        label: 'Challenge 5.1 — Swap Function',
+        text: 'Write a function <code>void swap(int *a, int *b)</code> that swaps two integers using pointers. Verify it works by printing values before and after.',
+        hint: 'Use a temp variable: int tmp = *a; *a = *b; *b = tmp;',
+        answer: `<span class="kw">void</span> <span class="fn">swap</span>(<span class="kw">int</span> <span class="op">*</span>a, <span class="kw">int</span> <span class="op">*</span>b) {
+    <span class="kw">int</span> tmp = <span class="op">*</span>a;
+    <span class="op">*</span>a = <span class="op">*</span>b;
+    <span class="op">*</span>b = tmp;
+}
+<span class="cm">// call: swap(&x, &y);</span>`
+      }
+    },
+    {
+      title: 'Dynamic Memory — malloc & free',
+      tabs: ['Lesson','Challenge'],
+      lesson: `
+<div class="explain-text">
+<p><strong>malloc</strong> (memory allocate) requests memory from the <em>heap</em> at runtime — you decide the size while the program is running. It returns a pointer to the new memory block.</p>
+<p>Unlike stack variables (which disappear when the function returns), heap memory lives until you explicitly call <code>free()</code>. Forget to free it = <strong>memory leak</strong>. Use after free = crash. Always free what you malloc.</p>
+</div>
+<div class="code-wrap">
+  <div class="code-bar"><div class="code-dots"><div class="code-dot" style="background:#ff5f57"></div><div class="code-dot" style="background:#ffbd2e"></div><div class="code-dot" style="background:#28c840"></div></div><div class="code-bar-label">malloc.c</div></div>
+  <pre class="code"><span class="pp">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+<span class="pp">#include</span> <span class="st">&lt;stdlib.h&gt;</span>
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">int</span> n;
+    <span class="fn">printf</span>(<span class="st">"How many numbers? "</span>);
+    <span class="fn">scanf</span>(<span class="st">"%d"</span>, <span class="op">&amp;</span>n);
+
+    <span class="cm">/* Allocate array of n ints at runtime */</span>
+    <span class="kw">int</span> <span class="op">*</span>arr = (<span class="kw">int</span><span class="op">*</span>)<span class="fn">malloc</span>(n <span class="op">*</span> <span class="kw">sizeof</span>(<span class="kw">int</span>));
+    <span class="kw">if</span> (!arr) { <span class="fn">printf</span>(<span class="st">"Out of memory!\n"</span>); <span class="kw">return</span> <span class="nm">1</span>; }
+
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="nm">0</span>; i <span class="op">&lt;</span> n; i<span class="op">++</span>) arr[i] = i <span class="op">*</span> i;
+
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="nm">0</span>; i <span class="op">&lt;</span> n; i<span class="op">++</span>)
+        <span class="fn">printf</span>(<span class="st">"%d² = %d\n"</span>, i, arr[i]);
+
+    <span class="fn">free</span>(arr);  <span class="cm">/* always free! */</span>
+    <span class="kw">return</span> <span class="nm">0</span>;
+}</pre>
+</div>`,
+      viz: null,
+      challenge: {
+        color: 'var(--l5)',
+        icon: '🧮',
+        label: 'Challenge 5.2 — Dynamic Stats',
+        text: 'Ask the user how many scores they have (n). Malloc an array of n floats. Read them in. Then compute and print the <strong>average</strong> and the <strong>highest</strong> score. Free the array.',
+        hint: 'malloc(n * sizeof(float)), loop to scanf each, then loop again for stats.',
+        answer: `<span class="kw">float</span> <span class="op">*</span>s = (<span class="kw">float</span><span class="op">*</span>)<span class="fn">malloc</span>(n<span class="op">*</span><span class="kw">sizeof</span>(<span class="kw">float</span>));
+<span class="kw">float</span> sum=<span class="nm">0</span>, mx=s[<span class="nm">0</span>];
+<span class="kw">for</span> (<span class="kw">int</span> i=<span class="nm">0</span>;i<span class="op">&lt;</span>n;i++) { sum<span class="op">+=</span>s[i]; <span class="kw">if</span>(s[i]<span class="op">&gt;</span>mx)mx=s[i]; }
+<span class="fn">printf</span>(<span class="st">"avg=%.1f max=%.1f\n"</span>, sum<span class="op">/</span>n, mx);
+<span class="fn">free</span>(s);`
+      }
+    }
+  ]
+},
+
+// ─────────────────────────────────────────────────────────────
+// LEVEL 6: Structs & Beyond
+// ─────────────────────────────────────────────────────────────
+{
+  color: 'var(--l6)',
+  tag: 'Level 6',
+  title: 'Structs & Beyond',
+  concepts: [
+    { icon: '🏗️', name: 'struct', desc: 'Group related variables under one name' },
+    { icon: '📂', name: 'typedef', desc: 'Create a new type alias' },
+    { icon: '📁', name: 'File I/O', desc: 'Read and write files with fopen/fclose' },
+    { icon: '🔗', name: 'Linked List', desc: 'Struct that points to another struct' },
+    { icon: '⚙️', name: 'Header files', desc: 'Split code across multiple .c files' },
+  ],
+  quickref: [
+    { type: 'struct',   desc: 'group of fields',       ex: 'struct Point {int x,y;}' },
+    { type: 'typedef',  desc: 'type alias',             ex: 'typedef struct...' },
+    { type: 'fopen',    desc: 'open a file',            ex: 'fopen("f.txt","r")' },
+    { type: '->',       desc: 'access via pointer',     ex: 'ptr->name' },
+  ],
+  lessons: [
+    {
+      title: 'Structs — Grouping Data',
+      tabs: ['Lesson','Visualizer','Challenge'],
+      lesson: `
+<div class="explain-text">
+<p>A <strong>struct</strong> lets you bundle related variables of different types into one unit. Instead of separate <code>name</code>, <code>age</code>, <code>score</code> variables for each student, you create a <code>Student</code> type.</p>
+<p>Access fields with the <strong>dot operator</strong> <code>.</code> (or <code>-&gt;</code> if you have a pointer to the struct). Structs can contain other structs, arrays, and pointers — this is how complex data structures are built.</p>
+</div>
+<div class="code-wrap">
+  <div class="code-bar"><div class="code-dots"><div class="code-dot" style="background:#ff5f57"></div><div class="code-dot" style="background:#ffbd2e"></div><div class="code-dot" style="background:#28c840"></div></div><div class="code-bar-label">structs.c</div></div>
+  <pre class="code"><span class="pp">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+
+<span class="kw">typedef</span> <span class="kw">struct</span> {
+    <span class="kw">char</span>  name[<span class="nm">30</span>];
+    <span class="kw">int</span>   age;
+    <span class="kw">float</span> gpa;
+} Student;
+
+<span class="kw">void</span> <span class="fn">print_student</span>(Student s) {
+    <span class="fn">printf</span>(<span class="st">"%s | age %d | GPA %.1f\n"</span>,
+           s.name, s.age, s.gpa);
+}
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    Student s1 = {<span class="st">"Alice"</span>, <span class="nm">20</span>, <span class="nm">3.8f</span>};
+    Student s2 = {<span class="st">"Bob"</span>,   <span class="nm">22</span>, <span class="nm">3.2f</span>};
+
+    <span class="fn">print_student</span>(s1);
+    <span class="fn">print_student</span>(s2);
+
+    <span class="cm">/* Modify a field */</span>
+    s1.gpa = <span class="nm">3.9f</span>;
+    <span class="fn">printf</span>(<span class="st">"Updated: %s GPA = %.1f\n"</span>, s1.name, s1.gpa);
+
+    <span class="kw">return</span> <span class="nm">0</span>;
+}</pre>
+</div>
+<div class="output-box">
+  <div class="output-label">Output</div>
+  <div class="output-line"><span class="output-arrow">$</span> Alice | age 20 | GPA 3.8</div>
+  <div class="output-line"><span class="output-arrow"> </span> Bob   | age 22 | GPA 3.2</div>
+  <div class="output-line"><span class="output-arrow"> </span> Updated: Alice GPA = 3.9</div>
+</div>`,
+      viz: 'struct_viz',
+      challenge: {
+        color: 'var(--l6)',
+        icon: '📚',
+        label: 'Challenge 6.1 — Book Catalog',
+        text: 'Define a <code>Book</code> struct with <code>title</code>, <code>author</code>, <code>year</code>, and <code>price</code>. Create an array of 3 books and write a function to print the most expensive one.',
+        hint: 'Array of structs: Book library[3]. Loop through to find max price.',
+        answer: `<span class="kw">typedef</span> <span class="kw">struct</span> { <span class="kw">char</span> title[<span class="nm">40</span>]; <span class="kw">char</span> author[<span class="nm">30</span>]; <span class="kw">int</span> year; <span class="kw">float</span> price; } Book;
+
+<span class="kw">void</span> <span class="fn">priciest</span>(Book b[], <span class="kw">int</span> n) {
+    <span class="kw">int</span> mi = <span class="nm">0</span>;
+    <span class="kw">for</span> (<span class="kw">int</span> i=<span class="nm">1</span>;i<span class="op">&lt;</span>n;i++)
+        <span class="kw">if</span>(b[i].price<span class="op">&gt;</span>b[mi].price) mi=i;
+    <span class="fn">printf</span>(<span class="st">"%s - $%.2f\n"</span>, b[mi].title, b[mi].price);
+}`
+      }
+    },
+    {
+      title: 'Linked List — Structs + Pointers',
+      tabs: ['Lesson','Visualizer','Challenge'],
+      lesson: `
+<div class="explain-text">
+<p>A <strong>linked list</strong> is a struct that contains a pointer to another struct of the same type. Each <em>node</em> holds data and a <code>next</code> pointer. The last node's <code>next</code> is <code>NULL</code>.</p>
+<p>Unlike arrays (fixed size, contiguous), linked lists can grow and shrink at runtime. Inserting/deleting at the front is O(1). The tradeoff: no random access — to get element 5, you must follow 5 pointers.</p>
+</div>
+<div class="code-wrap">
+  <div class="code-bar"><div class="code-dots"><div class="code-dot" style="background:#ff5f57"></div><div class="code-dot" style="background:#ffbd2e"></div><div class="code-dot" style="background:#28c840"></div></div><div class="code-bar-label">linked_list.c</div></div>
+  <pre class="code"><span class="pp">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+<span class="pp">#include</span> <span class="st">&lt;stdlib.h&gt;</span>
+
+<span class="kw">typedef</span> <span class="kw">struct</span> Node {
+    <span class="kw">int</span>         value;
+    <span class="kw">struct</span> Node <span class="op">*</span>next;
+} Node;
+
+Node<span class="op">*</span> <span class="fn">push_front</span>(Node<span class="op">*</span> head, <span class="kw">int</span> val) {
+    Node<span class="op">*</span> n = (<span class="fn">Node*</span>)<span class="fn">malloc</span>(<span class="kw">sizeof</span>(Node));
+    n<span class="op">-&gt;</span>value = val;
+    n<span class="op">-&gt;</span>next  = head;
+    <span class="kw">return</span> n;
+}
+
+<span class="kw">void</span> <span class="fn">print_list</span>(Node<span class="op">*</span> head) {
+    <span class="kw">for</span> (Node<span class="op">*</span> cur = head; cur; cur = cur<span class="op">-&gt;</span>next)
+        <span class="fn">printf</span>(<span class="st">"%d "</span>, cur<span class="op">-&gt;</span>value);
+    <span class="fn">printf</span>(<span class="st">"\n"</span>);
+}
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    Node<span class="op">*</span> list = <span class="nm">NULL</span>;
+    list = <span class="fn">push_front</span>(list, <span class="nm">30</span>);
+    list = <span class="fn">push_front</span>(list, <span class="nm">20</span>);
+    list = <span class="fn">push_front</span>(list, <span class="nm">10</span>);
+    <span class="fn">print_list</span>(list);  <span class="cm">/* 10 20 30 */</span>
+    <span class="kw">return</span> <span class="nm">0</span>;
+}</pre>
+</div>`,
+      viz: 'linked_list_viz',
+      challenge: {
+        color: 'var(--l6)',
+        icon: '🏆',
+        label: 'Final Boss — Student Database',
+        text: 'Build a small program: define a <code>Student</code> struct. Let the user add up to 5 students (name + GPA). After input, print them sorted by GPA (highest first). Use bubble sort!',
+        hint: 'Array of Student structs. Bubble sort comparing .gpa field. Swap entire structs.',
+        answer: `<span class="cm">// The full program ties together everything:
+// structs, arrays, loops, functions, and sorting.</span>
+<span class="kw">typedef</span> <span class="kw">struct</span> { <span class="kw">char</span> name[<span class="nm">30</span>]; <span class="kw">float</span> gpa; } Student;
+
+<span class="cm">// Bubble sort by GPA descending</span>
+<span class="kw">for</span> (<span class="kw">int</span> i=<span class="nm">0</span>; i<span class="op">&lt;</span>n<span class="op">-</span><span class="nm">1</span>; i<span class="op">++</span>)
+  <span class="kw">for</span> (<span class="kw">int</span> j=<span class="nm">0</span>; j<span class="op">&lt;</span>n<span class="op">-</span><span class="nm">1</span><span class="op">-</span>i; j<span class="op">++</span>)
+    <span class="kw">if</span> (s[j].gpa <span class="op">&lt;</span> s[j<span class="op">+</span><span class="nm">1</span>].gpa) {
+      Student tmp = s[j];
+      s[j] = s[j<span class="op">+</span><span class="nm">1</span>]; s[j<span class="op">+</span><span class="nm">1</span>] = tmp;
+    }`
+      }
+    }
+  ]
+}
+
+]; // end LEVELS
+
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+let curLevel   = 0;
+let curLesson  = 0;
+let curLTab    = 0;
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER ENGINE
+// ═══════════════════════════════════════════════════════════════
+
+function selectLevel(idx, btn) {
+  curLevel  = idx;
+  curLesson = 0;
+  curLTab   = 0;
+  document.querySelectorAll('.lvl-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function selectLesson(idx) {
+  curLesson = idx;
+  curLTab   = 0;
+  render();
+}
+
+function selectLTab(idx) {
+  curLTab = idx;
+  renderLTab();
+}
+
+function render() {
+  const L = LEVELS[curLevel];
+  document.documentElement.style.setProperty('--accent-current', L.color.replace('var(', '').replace(')', '').trim());
+
+  // set accent-current as raw value
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(L.color.match(/--[\w-]+/)[0]).trim();
+  document.documentElement.style.setProperty('--accent-current', raw || '#4dabf7');
+
+  renderLesson(L);
+  renderSide(L);
+}
+
+function renderLesson(L) {
+  const lesson = L.lessons[curLesson];
+  const card = document.getElementById('lessonCard');
+
+  let tabsHTML = lesson.tabs.map((t,i) =>
+    `<button class="ltab${i===curLTab?' active':''}" onclick="selectLTab(${i})">${t}</button>`
+  ).join('');
+
+  let navHTML = L.lessons.map((ls, i) =>
+    `<button class="btn${i===curLesson?' primary':''}" onclick="selectLesson(${i})" style="${i===curLesson?`background:${L.color};border-color:transparent`:''}">
+      ${i+1}. ${ls.title.split(' ')[0]}
+    </button>`
+  ).join('');
+
+  card.innerHTML = `
+    <div class="lesson-header">
+      <div class="lesson-title-block">
+        <div class="lesson-level-tag" style="color:${L.color}">${L.tag}</div>
+        <div class="lesson-title">${lesson.title}</div>
+      </div>
+      <div class="lesson-nav">${navHTML}</div>
+    </div>
+    <div class="lesson-tabs">${tabsHTML}</div>
+    <div id="ltabContent"></div>
+    <div class="step-nav">
+      <div class="step-dots" id="lessonDots"></div>
+      <div class="step-info">Lesson ${curLesson+1} of ${L.lessons.length}</div>
+    </div>
+  `;
+
+  buildDots(L);
+  renderLTab();
+}
+
+function renderLTab() {
+  const L = LEVELS[curLevel];
+  const lesson = L.lessons[curLesson];
+  const container = document.getElementById('ltabContent');
+  const tabName = lesson.tabs[curLTab];
+
+  // Update tab active state
+  document.querySelectorAll('.ltab').forEach((t,i) => {
+    t.classList.toggle('active', i === curLTab);
+  });
+
+  let html = '';
+
+  if (tabName === 'Lesson') {
+    html = `<div class="lpanel active">${lesson.lesson}</div>`;
+  } else if (tabName === 'Visualizer') {
+    html = `<div class="lpanel active">
+      <div class="viz-label">// memory / execution visualizer</div>
+      <div class="viz-area" id="vizCanvas">${getViz(lesson.viz)}</div>
+    </div>`;
+  } else if (tabName === 'Challenge') {
+    const ch = lesson.challenge;
+    html = `<div class="lpanel active">
+      <div class="challenge-box">
+        <div class="challenge-header" style="background:rgba(255,255,255,0.03);border-bottom:1px solid var(--border)">
+          <span class="challenge-icon">🎯</span>
+          <span style="color:${ch.color}">${ch.label}</span>
+        </div>
+        <div class="challenge-body">
+          <div class="challenge-text">${ch.text}</div>
+          <div class="challenge-hint" onclick="this.classList.toggle('open')">
+            <span class="hint-toggle"></span>
+            <div class="hint-content">${ch.hint}</div>
+          </div>
+          <div class="answer-toggle" onclick="document.getElementById('answerBlock').classList.toggle('open')">
+            ▶ Show solution
+          </div>
+          <div class="answer-content" id="answerBlock">
+            <div class="code-wrap">
+              <div class="code-bar"><div class="code-dots"><div class="code-dot" style="background:#ff5f57"></div><div class="code-dot" style="background:#ffbd2e"></div><div class="code-dot" style="background:#28c840"></div></div><div class="code-bar-label">solution</div></div>
+              <pre class="code">${ch.answer}</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  container.innerHTML = html;
+}
+
+function buildDots(L) {
+  const dots = document.getElementById('lessonDots');
+  if (!dots) return;
+  dots.innerHTML = L.lessons.map((ls,i) =>
+    `<div class="sdot ${i===curLesson?'current':i<curLesson?'done':''}" onclick="selectLesson(${i})" title="${ls.title}"></div>`
+  ).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SIDE PANEL
+// ═══════════════════════════════════════════════════════════════
+
+function renderSide(L) {
+  const side = document.getElementById('sidePanel');
+
+  const progressHTML = LEVELS.map((lv, i) =>
+    `<div class="progress-row">
+       <div class="progress-dot ${i<curLevel?'done':i===curLevel?'current':''}"></div>
+       <div class="progress-label ${i<=curLevel?'done':''}" style="${i===curLevel?`color:${L.color}`:''}">
+         ${lv.tag}: ${lv.title}
+       </div>
+     </div>`
+  ).join('');
+
+  const conceptsHTML = L.concepts.map(c =>
+    `<div class="concept-item">
+       <span class="concept-icon">${c.icon}</span>
+       <div class="concept-body">
+         <div class="concept-name">${c.name}</div>
+         <div class="concept-desc">${c.desc}</div>
+       </div>
+     </div>`
+  ).join('');
+
+  const qrefHTML = L.quickref.map(r =>
+    `<div class="qref-row">
+       <div class="qref-type">${r.type}</div>
+       <div class="qref-desc">${r.desc}</div>
+       <div class="qref-ex">${r.ex}</div>
+     </div>`
+  ).join('');
+
+  side.innerHTML = `
+    <div class="side-card">
+      <div class="side-card-title">Course Progress</div>
+      <div class="side-card-body">
+        <div class="progress-track">${progressHTML}</div>
+      </div>
+    </div>
+
+    <div class="side-card">
+      <div class="side-card-title">This Level — Key Concepts</div>
+      <div class="side-card-body">
+        <div class="concept-list">${conceptsHTML}</div>
+      </div>
+    </div>
+
+    <div class="side-card">
+      <div class="side-card-title">Quick Reference</div>
+      <div class="side-card-body">
+        <div class="qref-list">${qrefHTML}</div>
+      </div>
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// VISUALIZERS
+// ═══════════════════════════════════════════════════════════════
+
+function getViz(type) {
+  if (!type) return '<div style="color:var(--muted);font-size:12px;text-align:center;padding:40px 0">No visualizer for this lesson</div>';
+
+  switch(type) {
+
+    case 'memory_vars': return `
+      <div class="viz-label">// variables in memory (stack)</div>
+      <div class="mem-row">
+        <div class="mem-cell">
+          <div class="mem-box highlight" style="font-size:12px">17</div>
+          <div class="mem-name">age</div>
+          <div class="mem-addr">0x1a00</div>
+        </div>
+        <div class="mem-cell">
+          <div class="mem-box highlight" style="font-size:12px">1.75</div>
+          <div class="mem-name">height</div>
+          <div class="mem-addr">0x1a04</div>
+        </div>
+        <div class="mem-cell">
+          <div class="mem-box highlight" style="font-size:12px">'A'</div>
+          <div class="mem-name">grade</div>
+          <div class="mem-addr">0x1a08</div>
+        </div>
+        <div class="mem-cell" style="opacity:0.3">
+          <div class="mem-box" style="font-size:12px">???</div>
+          <div class="mem-name">(free)</div>
+          <div class="mem-addr">0x1a09</div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:8px">Each variable occupies a specific address. int=4 bytes, float=4 bytes, char=1 byte.</div>`;
+
+    case 'arithmetic_viz': return `
+      <div class="viz-label">// integer division vs float division</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px">
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:14px">
+          <div style="font-size:10px;color:var(--muted);margin-bottom:8px;letter-spacing:0.1em">INT DIVISION (truncates)</div>
+          <div style="font-size:13px;color:var(--l1)">17 / 5 = <strong style="color:var(--text)">3</strong></div>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px">remainder is discarded</div>
+          <div style="margin-top:10px;font-size:12px;color:var(--fn)">17 % 5 = <strong style="color:var(--text)">2</strong></div>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px">only the remainder</div>
+        </div>
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:14px">
+          <div style="font-size:10px;color:var(--muted);margin-bottom:8px;letter-spacing:0.1em">FLOAT DIVISION (precise)</div>
+          <div style="font-size:13px;color:var(--l3)">(float)17 / 5 = <strong style="color:var(--text)">3.40</strong></div>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px">cast one to float first!</div>
+        </div>
+      </div>`;
+
+    case 'if_flow': return `
+      <div class="viz-label">// control flow — score = 82</div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:0;font-size:12px">
+        <div style="background:var(--surface2);border:1px solid var(--border);padding:8px 16px;border-radius:4px">score = 82</div>
+        <div style="color:var(--muted);padding:4px 0">↓</div>
+        <div style="border:1px solid var(--l2);padding:8px 16px;border-radius:4px;color:var(--l2)">score &gt;= 90?</div>
+        <div style="display:flex;gap:40px;align-items:flex-start;padding:4px 0">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+            <div style="color:var(--muted);font-size:10px">YES</div>
+            <div style="background:var(--faint);padding:6px 12px;border-radius:4px;color:var(--muted);font-size:11px">Grade A</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+            <div style="color:var(--text);font-size:10px">NO ↓</div>
+            <div style="border:1px solid var(--l2);padding:8px 16px;border-radius:4px;color:var(--l2)">score &gt;= 75?</div>
+            <div style="display:flex;gap:28px">
+              <div style="background:var(--l3);color:var(--bg);padding:6px 12px;border-radius:4px;font-size:11px">✓ Grade B</div>
+              <div style="background:var(--faint);padding:6px 12px;border-radius:4px;color:var(--muted);font-size:11px">Grade C/F</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+
+    case 'for_loop_viz': {
+      let cells = '';
+      for (let i = 1; i <= 7; i++) {
+        const active = i === 4;
+        cells += `<div class="mem-cell">
+          <div class="mem-box ${active?'active':i<4?'green':''}" style="font-size:12px">${i}</div>
+          <div class="mem-name">i=${i}</div>
+          <div class="mem-addr">7×${i}=${7*i}</div>
+        </div>`;
+      }
+      return `<div class="viz-label">// for loop iteration — 7x table</div>
+        <div class="mem-row">${cells}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:8px">Green = already processed. Red = current iteration. Gray = not yet visited.</div>`;
+    }
+
+    case 'stack_viz': return `
+      <div class="viz-label">// call stack — main calls max(42,17)</div>
+      <div style="display:flex;flex-direction:column;gap:6px;max-width:280px">
+        <div class="stack-frame">
+          <div class="stack-frame-title" style="background:rgba(105,219,124,0.1);color:var(--l3)">max(a=42, b=17)  ← running</div>
+          <div class="stack-frame-body">
+            <div class="stack-var"><span class="stack-var-name">a</span><span class="stack-var-val">42</span></div>
+            <div class="stack-var"><span class="stack-var-name">b</span><span class="stack-var-val">17</span></div>
+            <div class="stack-var"><span class="stack-var-name">return →</span><span class="stack-var-val" style="color:var(--l3)">42</span></div>
+          </div>
+        </div>
+        <div class="stack-frame">
+          <div class="stack-frame-title" style="background:rgba(255,255,255,0.03);color:var(--muted)">main()  ← waiting</div>
+          <div class="stack-frame-body">
+            <div class="stack-var"><span class="stack-var-name">result</span><span class="stack-var-val" style="color:var(--muted)">???</span></div>
+          </div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:10px">When max() returns, main() resumes and result gets 42.</div>`;
+
+    case 'recursion_viz': return `
+      <div class="viz-label">// factorial(4) call stack unwinding</div>
+      <div style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+        ${[4,3,2,1].map((n,i) => `
+          <div style="display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;margin-left:${i*20}px">
+            <span style="color:var(--l3)">factorial(${n})</span>
+            <span style="color:var(--muted)">= ${n} × factorial(${n-1})</span>
+            ${n===1?`<span style="color:var(--l1)">← base case! returns 1</span>`:''}
+          </div>`).join('')}
+        <div style="margin-left:80px;padding:6px 10px;background:rgba(105,219,124,0.1);border:1px solid var(--l3);border-radius:4px;color:var(--l3);font-size:12px">
+          ← returns up: 1 → 2 → 6 → 24
+        </div>
+      </div>`;
+
+    case 'array_viz': {
+      const vals = [88,72,95,61,80];
+      return `<div class="viz-label">// scores[5] — indexed from 0</div>
+        <div class="mem-row">${vals.map((v,i) => `
+          <div class="mem-cell">
+            <div class="mem-box ${v===95?'green':v===61?'active':''}">${v}</div>
+            <div class="mem-name">scores[${i}]</div>
+            <div class="mem-addr">+${i*4}B</div>
+          </div>`).join('')}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:8px">
+          Elements are stored contiguously. scores[0] is at base address, scores[1] is +4 bytes, etc.<br>
+          <span style="color:var(--l3)">Green=max(95)</span>  <span style="color:var(--l1)">Red=min(61)</span>
+        </div>`;
+    }
+
+    case 'pointer_viz': return `
+      <div class="viz-label">// pointer pointing to variable x</div>
+      <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-top:8px">
+        <div class="mem-cell">
+          <div class="mem-box green" style="font-size:13px">5</div>
+          <div class="mem-name">x</div>
+          <div class="mem-addr">0x1a00</div>
+        </div>
+        <div style="font-size:22px;color:var(--l5)">←</div>
+        <div class="mem-cell">
+          <div class="mem-box highlight" style="font-size:10px">0x1a00</div>
+          <div class="mem-name">ptr</div>
+          <div class="mem-addr">0x1a08</div>
+        </div>
+      </div>
+      <div style="margin-top:14px;font-size:12px;line-height:1.8;color:var(--muted)">
+        <span style="color:var(--text)">ptr</span> contains the address of x<br>
+        <span style="color:var(--text)">*ptr</span> follows the arrow → reads value 5<br>
+        <span style="color:var(--text)">*ptr = 10</span> follows the arrow → writes new value to x
+      </div>`;
+
+    case 'struct_viz': return `
+      <div class="viz-label">// Student struct layout in memory</div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px">
+        ${['A','l','i','c','e','\\0','...','...'].map((c,i) => `
+          <div class="mem-cell">
+            <div class="mem-box ${c==='\\0'?'active':i<5?'highlight':''}" style="font-size:11px">${c}</div>
+            <div class="mem-addr">+${i}</div>
+          </div>`).join('')}
+        <div class="mem-cell">
+          <div class="mem-box green" style="font-size:11px">20</div>
+          <div class="mem-addr">age</div>
+        </div>
+        <div class="mem-cell">
+          <div class="mem-box highlight" style="font-size:10px">3.8f</div>
+          <div class="mem-addr">gpa</div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--muted)">A struct packs all fields together in memory. name[30] + int age + float gpa = 38 bytes total.</div>`;
+
+    case 'linked_list_viz': return `
+      <div class="viz-label">// linked list: 10 → 20 → 30 → NULL</div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px">
+        ${[10,20,30].map((v,i) => `
+          <div style="border:1.5px solid var(--l6);border-radius:6px;overflow:hidden;display:flex">
+            <div style="padding:10px 14px;font-size:13px;font-weight:500;border-right:1px solid var(--border)">${v}</div>
+            <div style="padding:10px 10px;font-size:11px;color:var(--muted)">next →</div>
+          </div>
+          ${i<2?`<div style="color:var(--muted);font-size:18px">→</div>`:''}`).join('')}
+        <div style="color:var(--muted);font-size:18px">→</div>
+        <div style="border:1.5px dashed var(--faint);border-radius:6px;padding:10px 14px;color:var(--muted);font-size:12px">NULL</div>
+      </div>
+      <div style="margin-top:12px;font-size:11px;color:var(--muted)">Each node is malloc'd separately. next pointer chains them. To traverse: follow next until NULL.</div>`;
+
+    default: return '<div style="color:var(--muted);text-align:center;padding:40px 0;font-size:12px">Visualizer coming soon</div>';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════════════════════════
+render();
+</script>
+</body>
+</html>

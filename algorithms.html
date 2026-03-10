@@ -1,0 +1,1629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Algorithms — Think Before You Code</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f0e8;
+  --bg2: #ede8dc;
+  --ink: #1a1814;
+  --ink2: #3d3830;
+  --muted: #8a8070;
+  --border: #ccc5b0;
+  --accent: #c0392b;
+  --accent2: #2471a3;
+  --accent3: #1e8449;
+  --yellow: #f39c12;
+  --surface: #ffffff;
+  --code-bg: #1a1814;
+  --code-fg: #f5f0e8;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Syne', sans-serif;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* ── GRAIN OVERLAY ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 1000;
+  opacity: 0.5;
+}
+
+/* ── PROGRESS ── */
+.progress {
+  position: fixed;
+  top: 0; left: 0;
+  height: 3px;
+  background: var(--accent);
+  z-index: 999;
+  transition: width 0.1s;
+}
+
+/* ── HERO ── */
+.hero {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 2px solid var(--ink);
+}
+
+.hero-left {
+  padding: 80px 60px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-right: 2px solid var(--ink);
+}
+
+.hero-tag {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hero-tag::before {
+  content: '';
+  width: 32px;
+  height: 1px;
+  background: var(--muted);
+}
+
+.hero h1 {
+  font-size: clamp(56px, 8vw, 110px);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+  margin-top: auto;
+  margin-bottom: auto;
+}
+
+.hero h1 .line2 {
+  color: var(--accent);
+  font-style: italic;
+}
+
+.hero-desc {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  color: var(--ink2);
+  line-height: 1.8;
+  max-width: 380px;
+  border-top: 1px solid var(--border);
+  padding-top: 24px;
+}
+
+.hero-right {
+  padding: 60px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  background: var(--bg2);
+}
+
+.chapter-list {
+  list-style: none;
+}
+
+.chapter-list li {
+  border-bottom: 1px solid var(--border);
+  padding: 20px 0;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-decoration: none;
+  color: var(--ink);
+}
+.chapter-list li:first-child { border-top: 1px solid var(--border); }
+.chapter-list li:hover { padding-left: 12px; color: var(--accent); }
+
+.ch-num {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  min-width: 28px;
+}
+
+.ch-name { font-size: 18px; font-weight: 700; }
+.ch-sub { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--muted); margin-left: auto; }
+
+/* ── SECTION ── */
+.section {
+  border-bottom: 2px solid var(--ink);
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.section.visible { opacity: 1; transform: translateY(0); }
+
+.section-header {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  border-bottom: 1px solid var(--border);
+}
+
+.section-num-block {
+  padding: 40px 48px;
+  border-right: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.section-num-big {
+  font-size: 80px;
+  font-weight: 800;
+  color: var(--border);
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+.section-title-block {
+  padding: 40px 60px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+.section-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.section h2 {
+  font-size: clamp(32px, 4vw, 52px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.section-body { padding: 60px; }
+
+/* ── THEORY ── */
+.theory {
+  max-width: 720px;
+  margin-bottom: 48px;
+}
+
+.theory p {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 14px;
+  line-height: 1.85;
+  color: var(--ink2);
+  margin-bottom: 16px;
+}
+.theory p:last-child { margin-bottom: 0; }
+.theory strong { color: var(--ink); font-weight: 600; }
+
+.callout {
+  background: var(--ink);
+  color: var(--bg);
+  padding: 20px 24px;
+  margin: 24px 0;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.callout-icon { font-size: 20px; flex-shrink: 0; }
+.callout p {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--bg);
+  margin: 0;
+}
+.callout strong { color: var(--yellow); font-weight: 600; }
+
+/* ── COMPLEXITY BADGE ── */
+.complexity {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  padding: 6px 14px;
+  border: 1.5px solid currentColor;
+  margin-bottom: 24px;
+}
+.complexity.good { color: var(--accent3); }
+.complexity.ok   { color: var(--yellow); }
+.complexity.bad  { color: var(--accent); }
+
+/* ── VISUALIZER ── */
+.visualizer {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  margin-bottom: 32px;
+  overflow: hidden;
+}
+
+.viz-bar {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.viz-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.viz-controls { display: flex; gap: 8px; }
+
+.viz-btn {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border: 1.5px solid var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  transition: all 0.15s;
+}
+.viz-btn:hover { background: var(--accent); border-color: var(--accent); }
+.viz-btn.secondary { background: transparent; color: var(--ink); }
+.viz-btn.secondary:hover { background: var(--ink); color: var(--bg); }
+
+.viz-body { padding: 32px; }
+
+/* array display */
+.array-display {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  align-items: flex-end;
+  min-height: 120px;
+}
+
+.array-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.3s ease;
+}
+
+.cell-bar {
+  width: 48px;
+  background: var(--ink);
+  border-radius: 2px 2px 0 0;
+  transition: all 0.3s ease;
+  min-height: 8px;
+}
+
+.cell-val {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.cell-idx {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.array-cell.active .cell-bar  { background: var(--accent); }
+.array-cell.found  .cell-bar  { background: var(--accent3); }
+.array-cell.checked .cell-bar { background: var(--accent2); opacity: 0.4; }
+.array-cell.pivot  .cell-bar  { background: var(--yellow); }
+
+.viz-status {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  color: var(--ink2);
+  min-height: 24px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  margin-top: 8px;
+}
+.viz-status .hit  { color: var(--accent3); font-weight: 600; }
+.viz-status .miss { color: var(--accent);  font-weight: 600; }
+.viz-status .step { color: var(--accent2); font-weight: 600; }
+
+/* ── CODE BLOCK ── */
+.code-wrap {
+  background: var(--code-bg);
+  margin-bottom: 32px;
+  overflow: hidden;
+}
+
+.code-bar {
+  background: #2a2520;
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.code-dots { display: flex; gap: 6px; }
+.code-dots span { width: 10px; height: 10px; border-radius: 50%; }
+.code-dots span:nth-child(1) { background: #ff5f57; }
+.code-dots span:nth-child(2) { background: #febc2e; }
+.code-dots span:nth-child(3) { background: #28c840; }
+
+.code-filename {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: #6b6560;
+  letter-spacing: 0.05em;
+}
+
+pre {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13.5px;
+  line-height: 1.75;
+  padding: 28px 32px;
+  overflow-x: auto;
+  color: var(--code-fg);
+}
+
+.kw  { color: #f97316; }
+.fn  { color: #60a5fa; }
+.cm  { color: #4b5563; font-style: italic; }
+.st  { color: #86efac; }
+.nm  { color: #fbbf24; }
+.pp  { color: #c084fc; }
+.tp  { color: #34d399; }
+
+/* ── CHALLENGE ── */
+.challenge {
+  border: 2px solid var(--ink);
+  margin-bottom: 32px;
+  background: var(--surface);
+}
+
+.challenge-header {
+  background: var(--ink);
+  color: var(--bg);
+  padding: 16px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.challenge-title {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.challenge-badge {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border: 1px solid;
+}
+.challenge-badge.easy   { color: #86efac; border-color: #86efac; }
+.challenge-badge.medium { color: var(--yellow); border-color: var(--yellow); }
+.challenge-badge.hard   { color: #fca5a5; border-color: #fca5a5; }
+
+.challenge-body { padding: 28px; }
+
+.challenge-desc {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--ink2);
+  margin-bottom: 20px;
+}
+
+.challenge-example {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  color: var(--ink2);
+}
+.challenge-example .label {
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.challenge-example .val { color: var(--ink); font-weight: 600; }
+
+.challenge-textarea {
+  width: 100%;
+  min-height: 200px;
+  background: var(--code-bg);
+  color: var(--code-fg);
+  border: none;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  padding: 20px 24px;
+  resize: vertical;
+  outline: none;
+  tab-size: 4;
+}
+
+.challenge-footer {
+  padding: 16px 28px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.check-btn {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 10px 24px;
+  background: var(--accent);
+  color: white;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.check-btn:hover { background: #a93226; transform: translateY(-1px); }
+
+.hint-btn {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  background: none;
+  border: 1px solid var(--border);
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.hint-btn:hover { border-color: var(--ink); color: var(--ink); }
+
+.hint-box {
+  margin: 0 28px 16px;
+  background: rgba(244, 156, 18, 0.08);
+  border: 1px solid var(--yellow);
+  padding: 16px 20px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  color: var(--ink2);
+  line-height: 1.7;
+  display: none;
+}
+.hint-box.visible { display: block; }
+
+.result-box {
+  margin: 0 28px 20px;
+  padding: 14px 20px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  display: none;
+}
+.result-box.visible { display: block; }
+.result-box.pass { background: rgba(30,132,73,0.08); border: 1px solid var(--accent3); color: var(--accent3); }
+.result-box.fail { background: rgba(192,57,43,0.08); border: 1px solid var(--accent); color: var(--accent); }
+
+/* ── TWO COL ── */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+/* ── DIVIDER ── */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin: 48px 0;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.divider::before, .divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ── O(N) TABLE ── */
+.complexity-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  margin-bottom: 32px;
+}
+.complexity-table th {
+  background: var(--ink);
+  color: var(--bg);
+  padding: 12px 20px;
+  text-align: left;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.complexity-table td {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.complexity-table tr:last-child td { border-bottom: none; }
+.complexity-table .good-cell { color: var(--accent3); font-weight: 600; }
+.complexity-table .ok-cell   { color: var(--yellow);  font-weight: 600; }
+.complexity-table .bad-cell  { color: var(--accent);  font-weight: 600; }
+
+/* ── FOOTER ── */
+footer {
+  padding: 60px;
+  border-top: 2px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; }
+  .hero-left { border-right: none; border-bottom: 2px solid var(--ink); padding: 40px 24px; min-height: auto; }
+  .hero-right { padding: 40px 24px; }
+  .section-body { padding: 32px 24px; }
+  .two-col { grid-template-columns: 1fr; }
+  .section-num-block { padding: 24px 32px; }
+  .section-title-block { padding: 24px; }
+  .challenge-footer { flex-direction: column; align-items: flex-start; }
+  footer { flex-direction: column; gap: 12px; text-align: center; }
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.hero-tag     { animation: fadeUp 0.5s ease 0.1s both; }
+.hero h1      { animation: fadeUp 0.6s ease 0.2s both; }
+.hero-desc    { animation: fadeUp 0.6s ease 0.35s both; }
+.chapter-list { animation: fadeUp 0.6s ease 0.3s both; }
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<!-- ═══════════ HERO ═══════════ -->
+<section class="hero">
+  <div class="hero-left">
+    <div class="hero-tag">C Programming · Algorithms</div>
+    <h1>Think<br>Before<br><span class="line2">You Code</span></h1>
+    <p class="hero-desc">
+      An algorithm is a recipe for a computer.<br>
+      Before you write a single line, you need to<br>
+      know <em>what you're doing</em> and <em>why it works</em>.<br><br>
+      This class is about building that instinct.
+    </p>
+  </div>
+  <div class="hero-right">
+    <ul class="chapter-list">
+      <a href="#search"><li><span class="ch-num">01</span><span class="ch-name">Linear Search</span><span class="ch-sub">O(n)</span></li></a>
+      <a href="#binary"><li><span class="ch-num">02</span><span class="ch-name">Binary Search</span><span class="ch-sub">O(log n)</span></li></a>
+      <a href="#pointers"><li><span class="ch-num">03</span><span class="ch-name">Two Pointers</span><span class="ch-sub">O(n)</span></li></a>
+      <a href="#recursion"><li><span class="ch-num">04</span><span class="ch-name">Recursion</span><span class="ch-sub">O(n) / O(2ⁿ)</span></li></a>
+      <a href="#complexity"><li><span class="ch-num">05</span><span class="ch-name">Big O Thinking</span><span class="ch-sub">Analysis</span></li></a>
+    </ul>
+  </div>
+</section>
+
+<!-- ═══════════ SECTION 1: LINEAR SEARCH ═══════════ -->
+<section class="section" id="search">
+  <div class="section-header">
+    <div class="section-num-block"><div class="section-num-big">01</div></div>
+    <div class="section-title-block">
+      <div class="section-label">The Naive Approach</div>
+      <h2>Linear Search</h2>
+    </div>
+  </div>
+  <div class="section-body">
+
+    <div class="theory">
+      <p>Linear search is the most <strong>intuitive</strong> algorithm: go through every element, one by one, until you find what you're looking for. It requires no assumptions about the data — the array doesn't need to be sorted, and it works on any type.</p>
+      <p>The cost? In the worst case, you look at <strong>every single element</strong>. If the array has 1,000 items and your target is at the end (or not there at all), you make 1,000 comparisons. We say this algorithm runs in <strong>O(n)</strong> time — linear in the size of the input.</p>
+      <div class="callout">
+        <span class="callout-icon">💡</span>
+        <p><strong>Why learn this first?</strong> Because it's the baseline. Every other search algorithm you'll ever learn is an attempt to do better than this. You can't appreciate the improvement without knowing what you're improving <em>from</em>.</p>
+      </div>
+    </div>
+
+    <span class="complexity bad">⏱ O(n) worst case &nbsp;·&nbsp; O(1) best case (first element)</span>
+
+    <!-- Visualizer -->
+    <div class="visualizer">
+      <div class="viz-bar">
+        <span class="viz-title">▶ Linear Search Visualizer</span>
+        <div class="viz-controls">
+          <input id="ls-target" type="number" placeholder="Search for..." style="font-family:'IBM Plex Mono',monospace;font-size:12px;padding:6px 12px;border:1.5px solid var(--border);background:var(--bg);width:130px;outline:none;">
+          <button class="viz-btn" onclick="startLinear()">Search</button>
+          <button class="viz-btn secondary" onclick="resetLinear()">Reset</button>
+        </div>
+      </div>
+      <div class="viz-body">
+        <div class="array-display" id="ls-array"></div>
+        <div class="viz-status" id="ls-status">Enter a number above and press Search.</div>
+      </div>
+    </div>
+
+    <!-- Code -->
+    <div class="code-wrap">
+      <div class="code-bar">
+        <div class="code-dots"><span></span><span></span><span></span></div>
+        <span class="code-filename">linear_search.c</span>
+      </div>
+      <pre><span class="pp">#include &lt;stdio.h&gt;</span>
+
+<span class="cm">/* Returns the index of target, or -1 if not found */</span>
+<span class="tp">int</span> <span class="fn">linear_search</span>(<span class="tp">int</span> arr[], <span class="tp">int</span> size, <span class="tp">int</span> target) {
+    <span class="kw">for</span> (<span class="tp">int</span> i = <span class="nm">0</span>; i &lt; size; i++) {
+        <span class="kw">if</span> (arr[i] == target) {
+            <span class="kw">return</span> i;   <span class="cm">/* found — return position */</span>
+        }
+    }
+    <span class="kw">return</span> <span class="nm">-1</span>;          <span class="cm">/* not found */</span>
+}
+
+<span class="tp">int</span> <span class="fn">main</span>() {
+    <span class="tp">int</span> nums[] = {<span class="nm">14</span>, <span class="nm">3</span>, <span class="nm">27</span>, <span class="nm">9</span>, <span class="nm">41</span>, <span class="nm">6</span>, <span class="nm">18</span>};
+    <span class="tp">int</span> size = <span class="kw">sizeof</span>(nums) / <span class="kw">sizeof</span>(nums[<span class="nm">0</span>]);
+
+    <span class="tp">int</span> idx = <span class="fn">linear_search</span>(nums, size, <span class="nm">27</span>);
+
+    <span class="kw">if</span> (idx != <span class="nm">-1</span>)
+        <span class="fn">printf</span>(<span class="st">"Found at index %d\n"</span>, idx);
+    <span class="kw">else</span>
+        <span class="fn">printf</span>(<span class="st">"Not found\n"</span>);
+
+    <span class="kw">return</span> <span class="nm">0</span>;
+}</pre>
+    </div>
+
+    <div class="divider">challenges</div>
+
+    <!-- Challenge 1 -->
+    <div class="challenge">
+      <div class="challenge-header">
+        <span class="challenge-title">Challenge 1 — Find the Maximum</span>
+        <span class="challenge-badge easy">Easy</span>
+      </div>
+      <div class="challenge-body">
+        <p class="challenge-desc">Write a function <code>int find_max(int arr[], int size)</code> that returns the largest value in an array. You must scan every element — this is linear search applied to finding a maximum.</p>
+        <div class="challenge-example">
+          <div class="label">Example</div>
+          <div class="val">Input:  [3, 9, 1, 7, 4, 12, 2]</div>
+          <div class="val">Output: 12</div>
+        </div>
+        <textarea class="challenge-textarea" spellcheck="false" placeholder="#include <stdio.h>
+
+int find_max(int arr[], int size) {
+    // your code here
+}
+
+int main() {
+    int arr[] = {3, 9, 1, 7, 4, 12, 2};
+    int size = sizeof(arr) / sizeof(arr[0]);
+    printf(&quot;Max: %d\n&quot;, find_max(arr, size));
+    return 0;
+}"></textarea>
+      </div>
+      <div class="hint-box" id="hint-c1">
+        💡 Start by assuming the first element is the maximum. Then loop through the rest — if you find something bigger, update your maximum. Return it at the end.
+      </div>
+      <div class="result-box" id="result-c1"></div>
+      <div class="challenge-footer">
+        <button class="hint-btn" onclick="toggleHint('c1')">Show Hint</button>
+        <button class="check-btn" onclick="checkChallenge('c1', this)">Check Solution</button>
+      </div>
+    </div>
+
+    <!-- Challenge 2 -->
+    <div class="challenge">
+      <div class="challenge-header">
+        <span class="challenge-title">Challenge 2 — Count Occurrences</span>
+        <span class="challenge-badge easy">Easy</span>
+      </div>
+      <div class="challenge-body">
+        <p class="challenge-desc">Write <code>int count(int arr[], int size, int target)</code> that returns how many times <code>target</code> appears in the array. Don't stop at the first match — you must check everything.</p>
+        <div class="challenge-example">
+          <div class="label">Example</div>
+          <div class="val">Input:  [4, 2, 4, 1, 4, 9, 4], target=4</div>
+          <div class="val">Output: 4</div>
+        </div>
+        <textarea class="challenge-textarea" spellcheck="false" placeholder="#include <stdio.h>
+
+int count(int arr[], int size, int target) {
+    // your code here
+}
+
+int main() {
+    int arr[] = {4, 2, 4, 1, 4, 9, 4};
+    int size = sizeof(arr) / sizeof(arr[0]);
+    printf(&quot;Count: %d\n&quot;, count(arr, size, 4));
+    return 0;
+}"></textarea>
+      </div>
+      <div class="hint-box" id="hint-c2">
+        💡 Keep a counter variable starting at 0. Every time arr[i] equals target, increment the counter. Return the counter after the loop.
+      </div>
+      <div class="result-box" id="result-c2"></div>
+      <div class="challenge-footer">
+        <button class="hint-btn" onclick="toggleHint('c2')">Show Hint</button>
+        <button class="check-btn" onclick="checkChallenge('c2', this)">Check Solution</button>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══════════ SECTION 2: BINARY SEARCH ═══════════ -->
+<section class="section" id="binary">
+  <div class="section-header">
+    <div class="section-num-block"><div class="section-num-big">02</div></div>
+    <div class="section-title-block">
+      <div class="section-label">Divide & Conquer</div>
+      <h2>Binary Search</h2>
+    </div>
+  </div>
+  <div class="section-body">
+
+    <div class="theory">
+      <p>Binary search exploits one crucial fact: <strong>if the array is sorted</strong>, you can eliminate half the remaining elements with every comparison. Check the middle — if your target is smaller, it must be in the left half; if larger, the right half. Discard the impossible half and repeat.</p>
+      <p>This is dramatic. For an array of 1,000,000 elements, binary search finds any element in at most <strong>20 comparisons</strong>. Linear search might need 1,000,000. The trade-off: <strong>the array must be sorted first</strong>.</p>
+      <div class="callout">
+        <span class="callout-icon">🧠</span>
+        <p>Think of a phone book. You don't start at page 1 and flip through every name. You open to the middle, check if you're too early or too late, and jump accordingly. Binary search is exactly that — <strong>structured elimination</strong>.</p>
+      </div>
+    </div>
+
+    <span class="complexity good">⚡ O(log n) — 1,000,000 elements → max 20 steps</span>
+
+    <!-- Visualizer -->
+    <div class="visualizer">
+      <div class="viz-bar">
+        <span class="viz-title">▶ Binary Search Visualizer</span>
+        <div class="viz-controls">
+          <input id="bs-target" type="number" placeholder="Search for..." style="font-family:'IBM Plex Mono',monospace;font-size:12px;padding:6px 12px;border:1.5px solid var(--border);background:var(--bg);width:130px;outline:none;">
+          <button class="viz-btn" onclick="startBinary()">Search</button>
+          <button class="viz-btn secondary" onclick="resetBinary()">Reset</button>
+        </div>
+      </div>
+      <div class="viz-body">
+        <div class="array-display" id="bs-array"></div>
+        <div class="viz-status" id="bs-status">Array is sorted. Enter a number and press Search.</div>
+      </div>
+    </div>
+
+    <div class="code-wrap">
+      <div class="code-bar">
+        <div class="code-dots"><span></span><span></span><span></span></div>
+        <span class="code-filename">binary_search.c</span>
+      </div>
+      <pre><span class="pp">#include &lt;stdio.h&gt;</span>
+
+<span class="cm">/* Array MUST be sorted for this to work */</span>
+<span class="tp">int</span> <span class="fn">binary_search</span>(<span class="tp">int</span> arr[], <span class="tp">int</span> size, <span class="tp">int</span> target) {
+    <span class="tp">int</span> left = <span class="nm">0</span>;
+    <span class="tp">int</span> right = size - <span class="nm">1</span>;
+
+    <span class="kw">while</span> (left &lt;= right) {
+        <span class="tp">int</span> mid = left + (right - left) / <span class="nm">2</span>; <span class="cm">/* avoids overflow */</span>
+
+        <span class="kw">if</span> (arr[mid] == target)  <span class="kw">return</span> mid;
+        <span class="kw">if</span> (arr[mid] &lt; target)   left  = mid + <span class="nm">1</span>; <span class="cm">/* go right */</span>
+        <span class="kw">else</span>                     right = mid - <span class="nm">1</span>; <span class="cm">/* go left  */</span>
+    }
+
+    <span class="kw">return</span> <span class="nm">-1</span>;
+}
+
+<span class="tp">int</span> <span class="fn">main</span>() {
+    <span class="tp">int</span> sorted[] = {<span class="nm">2</span>, <span class="nm">5</span>, <span class="nm">9</span>, <span class="nm">14</span>, <span class="nm">23</span>, <span class="nm">31</span>, <span class="nm">42</span>, <span class="nm">58</span>, <span class="nm">67</span>, <span class="nm">76</span>};
+    <span class="tp">int</span> size = <span class="kw">sizeof</span>(sorted) / <span class="kw">sizeof</span>(sorted[<span class="nm">0</span>]);
+
+    <span class="fn">printf</span>(<span class="st">"Index: %d\n"</span>, <span class="fn">binary_search</span>(sorted, size, <span class="nm">31</span>)); <span class="cm">/* 5 */</span>
+    <span class="fn">printf</span>(<span class="st">"Index: %d\n"</span>, <span class="fn">binary_search</span>(sorted, size, <span class="nm">10</span>)); <span class="cm">/* -1 */</span>
+    <span class="kw">return</span> <span class="nm">0</span>;
+}</pre>
+    </div>
+
+    <div class="divider">challenges</div>
+
+    <!-- Challenge 3 -->
+    <div class="challenge">
+      <div class="challenge-header">
+        <span class="challenge-title">Challenge 3 — Is It Sorted?</span>
+        <span class="challenge-badge easy">Easy</span>
+      </div>
+      <div class="challenge-body">
+        <p class="challenge-desc">Before running binary search you must verify the input. Write <code>int is_sorted(int arr[], int size)</code> that returns <code>1</code> if the array is sorted ascending, <code>0</code> otherwise. This uses linear search logic — one pass through the array.</p>
+        <div class="challenge-example">
+          <div class="label">Examples</div>
+          <div class="val">is_sorted([1, 3, 5, 7])  → 1</div>
+          <div class="val">is_sorted([1, 3, 2, 7])  → 0</div>
+        </div>
+        <textarea class="challenge-textarea" spellcheck="false" placeholder="#include <stdio.h>
+
+int is_sorted(int arr[], int size) {
+    // your code here
+}
+
+int main() {
+    int a[] = {1, 3, 5, 7, 9};
+    int b[] = {1, 3, 2, 7, 9};
+    printf(&quot;%d\n&quot;, is_sorted(a, 5));   // 1
+    printf(&quot;%d\n&quot;, is_sorted(b, 5));   // 0
+    return 0;
+}"></textarea>
+      </div>
+      <div class="hint-box" id="hint-c3">
+        💡 Loop from index 1 to size-1. At each step, check if arr[i] is less than arr[i-1]. If it ever is, the array is not sorted — return 0 immediately. If you finish the loop without finding this, return 1.
+      </div>
+      <div class="result-box" id="result-c3"></div>
+      <div class="challenge-footer">
+        <button class="hint-btn" onclick="toggleHint('c3')">Show Hint</button>
+        <button class="check-btn" onclick="checkChallenge('c3', this)">Check Solution</button>
+      </div>
+    </div>
+
+    <!-- Challenge 4 -->
+    <div class="challenge">
+      <div class="challenge-header">
+        <span class="challenge-title">Challenge 4 — Binary Search (Write It Yourself)</span>
+        <span class="challenge-badge medium">Medium</span>
+      </div>
+      <div class="challenge-body">
+        <p class="challenge-desc">Close the example above and implement binary search from memory. You need three variables: <code>left</code>, <code>right</code>, and <code>mid</code>. The loop runs while <code>left &lt;= right</code>. At each step you recalculate <code>mid</code> and decide which half to keep.</p>
+        <div class="challenge-example">
+          <div class="label">Requirement</div>
+          <div class="val">sorted[] = {2, 5, 9, 14, 23, 31, 42, 58}</div>
+          <div class="val">binary_search(..., 23) → 4</div>
+          <div class="val">binary_search(..., 10) → -1</div>
+        </div>
+        <textarea class="challenge-textarea" spellcheck="false" placeholder="#include <stdio.h>
+
+int binary_search(int arr[], int size, int target) {
+    // your code here
+}
+
+int main() {
+    int arr[] = {2, 5, 9, 14, 23, 31, 42, 58};
+    int size = sizeof(arr) / sizeof(arr[0]);
+    printf(&quot;%d\n&quot;, binary_search(arr, size, 23));  // 4
+    printf(&quot;%d\n&quot;, binary_search(arr, size, 10));  // -1
+    return 0;
+}"></textarea>
+      </div>
+      <div class="hint-box" id="hint-c4">
+        💡 int left=0, right=size-1. While left &lt;= right: compute mid = left + (right-left)/2. If arr[mid]==target return mid. If arr[mid] &lt; target, set left=mid+1. Else set right=mid-1. After the loop, return -1.
+      </div>
+      <div class="result-box" id="result-c4"></div>
+      <div class="challenge-footer">
+        <button class="hint-btn" onclick="toggleHint('c4')">Show Hint</button>
+        <button class="check-btn" onclick="checkChallenge('c4', this)">Check Solution</button>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══════════ SECTION 3: TWO POINTERS ═══════════ -->
+<section class="section" id="pointers">
+  <div class="section-header">
+    <div class="section-num-block"><div class="section-num-big">03</div></div>
+    <div class="section-title-block">
+      <div class="section-label">A Classic Technique</div>
+      <h2>Two Pointers</h2>
+    </div>
+  </div>
+  <div class="section-body">
+
+    <div class="theory">
+      <p>The two-pointer technique uses two index variables that move through an array — often one from each end, moving toward the middle. It's a way to solve problems in <strong>one pass</strong> that would naively require a nested loop (two passes = O(n²)).</p>
+      <p>Classic applications: reversing an array in place, checking if a string is a palindrome, finding two numbers that sum to a target in a sorted array. The key insight: by moving pointers intelligently, you avoid redundant comparisons.</p>
+      <div class="callout">
+        <span class="callout-icon">👉👈</span>
+        <p>Two pointers is your first taste of a <strong>technique</strong> — a reusable pattern that applies to many different problems. Recognizing the pattern is more valuable than memorizing any single solution.</p>
+      </div>
+    </div>
+
+    <span class="complexity good">⚡ O(n) — one pass, two indices moving inward</span>
+
+    <div class="two-col">
+      <div class="code-wrap">
+        <div class="code-bar">
+          <div class="code-dots"><span></span><span></span><span></span></div>
+          <span class="code-filename">reverse_array.c</span>
+        </div>
+        <pre style="font-size:12.5px"><span class="cm">/* Reverse in-place — no extra array */</span>
+<span class="kw">void</span> <span class="fn">reverse</span>(<span class="tp">int</span> arr[], <span class="tp">int</span> size) {
+    <span class="tp">int</span> left = <span class="nm">0</span>;
+    <span class="tp">int</span> right = size - <span class="nm">1</span>;
+
+    <span class="kw">while</span> (left &lt; right) {
+        <span class="cm">/* swap */</span>
+        <span class="tp">int</span> tmp  = arr[left];
+        arr[left]  = arr[right];
+        arr[right] = tmp;
+
+        left++;
+        right--;
+    }
+}</pre>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-bar">
+          <div class="code-dots"><span></span><span></span><span></span></div>
+          <span class="code-filename">two_sum_sorted.c</span>
+        </div>
+        <pre style="font-size:12.5px"><span class="cm">/* Find pair summing to target (sorted arr) */</span>
+<span class="tp">int</span> <span class="fn">two_sum</span>(<span class="tp">int</span> a[], <span class="tp">int</span> n, <span class="tp">int</span> t) {
+    <span class="tp">int</span> l = <span class="nm">0</span>, r = n - <span class="nm">1</span>;
+
+    <span class="kw">while</span> (l &lt; r) {
+        <span class="tp">int</span> s = a[l] + a[r];
+        <span class="kw">if</span>      (s == t) <span class="kw">return</span> <span class="nm">1</span>; <span class="cm">/* found */</span>
+        <span class="kw">else if</span> (s &lt;  t) l++;     <span class="cm">/* need more */</span>
+        <span class="kw">else</span>             r--;     <span class="cm">/* need less */</span>
+    }
+    <span class="kw">return</span> <span class="nm">0</span>;
+}</pre>
+      </div>
+    </div>
+
+    <div class="divider">challenges</div>
+
+    <!-- Challenge 5 -->
+    <div class="challenge">
+      <div class="challenge-header">
+        <span class="challenge-title">Challenge 5 — Is It a Palindrome?</span>
+        <span class="challenge-badge medium">Medium</span>
+      </div>
+      <div class="challenge-body">
+        <p class="challenge-desc">Write <code>int is_palindrome(int arr[], int size)</code> that returns <code>1</code> if the array reads the same forwards and backwards, <code>0</code> otherwise. Use the two-pointer approach — compare from both ends moving inward. Stop as soon as you find a mismatch.</p>
+        <div class="challenge-example">
+          <div class="label">Examples</div>
+          <div class="val">is_palindrome([1, 2, 3, 2, 1]) → 1</div>
+          <div class="val">is_palindrome([1, 2, 3, 4, 5]) → 0</div>
+        </div>
+        <textarea class="challenge-textarea" spellcheck="false" placeholder="#include <stdio.h>
+
+int is_palindrome(int arr[], int size) {
+    // your code here
+}
+
+int main() {
+    int a[] = {1, 2, 3, 2, 1};
+    int b[] = {1, 2, 3, 4, 5};
+    printf(&quot;%d\n&quot;, is_palindrome(a, 5));  // 1
+    printf(&quot;%d\n&quot;, is_palindrome(b, 5));  // 0
+    return 0;
+}"></textarea>
+      </div>
+      <div class="hint-box" id="hint-c5">
+        💡 Set left=0 and right=size-1. While left &lt; right: if arr[left] != arr[right], return 0 (mismatch). Otherwise left++, right--. If you finish the loop without returning 0, return 1.
+      </div>
+      <div class="result-box" id="result-c5"></div>
+      <div class="challenge-footer">
+        <button class="hint-btn" onclick="toggleHint('c5')">Show Hint</button>
+        <button class="check-btn" onclick="checkChallenge('c5', this)">Check Solution</button>
+      </div>
+    </div>
+
+    <!-- Challenge 6 -->
+    <div class="challenge">
+      <div class="challenge-header">
+        <span class="challenge-title">Challenge 6 — Reverse an Array In-Place</span>
+        <span class="challenge-badge medium">Medium</span>
+      </div>
+      <div class="challenge-body">
+        <p class="challenge-desc">Write <code>void reverse(int arr[], int size)</code> that reverses the array without using a second array. You may only use <strong>one extra variable</strong> for the swap. Print the reversed result in main.</p>
+        <div class="challenge-example">
+          <div class="label">Example</div>
+          <div class="val">Input:  [1, 2, 3, 4, 5]</div>
+          <div class="val">Output: [5, 4, 3, 2, 1]</div>
+        </div>
+        <textarea class="challenge-textarea" spellcheck="false" placeholder="#include <stdio.h>
+
+void reverse(int arr[], int size) {
+    // your code here
+}
+
+int main() {
+    int arr[] = {1, 2, 3, 4, 5};
+    int size = sizeof(arr) / sizeof(arr[0]);
+    reverse(arr, size);
+    for (int i = 0; i < size; i++)
+        printf(&quot;%d &quot;, arr[i]);
+    printf(&quot;\n&quot;);
+    return 0;
+}"></textarea>
+      </div>
+      <div class="hint-box" id="hint-c6">
+        💡 Use two pointers: left starting at 0, right at size-1. Swap arr[left] and arr[right] using a temp variable. Then move left++ and right--. Stop when left >= right.
+      </div>
+      <div class="result-box" id="result-c6"></div>
+      <div class="challenge-footer">
+        <button class="hint-btn" onclick="toggleHint('c6')">Show Hint</button>
+        <button class="check-btn" onclick="checkChallenge('c6', this)">Check Solution</button>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══════════ SECTION 4: RECURSION ═══════════ -->
+<section class="section" id="recursion">
+  <div class="section-header">
+    <div class="section-num-block"><div class="section-num-big">04</div></div>
+    <div class="section-title-block">
+      <div class="section-label">Functions Calling Themselves</div>
+      <h2>Recursion</h2>
+    </div>
+  </div>
+  <div class="section-body">
+
+    <div class="theory">
+      <p>A recursive function calls <strong>itself</strong> with a smaller version of the problem. Every recursive solution has two parts: the <strong>base case</strong> (when to stop) and the <strong>recursive case</strong> (the step that makes progress toward the base case).</p>
+      <p>Recursion feels strange at first. The trick is to <strong>trust the function</strong>. Don't try to trace every call in your head — instead, ask: "if this function already works for smaller inputs, how do I use it to solve the bigger input?"</p>
+      <div class="callout">
+        <span class="callout-icon">⚠️</span>
+        <p><strong>Always define the base case first.</strong> A recursive function without a base case (or with a broken one) runs forever and crashes with a stack overflow. The base case is your emergency brake.</p>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="code-wrap">
+        <div class="code-bar">
+          <div class="code-dots"><span></span><span></span><span></span></div>
+          <span class="code-filename">factorial.c</span>
+        </div>
+        <pre style="font-size:12.5px"><span class="cm">/* n! = n × (n-1) × ... × 1 */</span>
+<span class="tp">int</span> <span class="fn">factorial</span>(<span class="tp">int</span> n) {
+    <span class="cm">/* base case — stop here */</span>
+    <span class="kw">if</span> (n == <span class="nm">0</span>) <span class="kw">return</span> <span class="nm">1</span>;
+
+    <span class="cm">/* recursive case */</span>
+    <span class="kw">return</span> n * <span class="fn">factorial</span>(n - <span class="nm">1</span>);
+}
+
+<span class="cm">/* Call stack for factorial(4):
+   factorial(4)
+   → 4 * factorial(3)
+      → 3 * factorial(2)
+         → 2 * factorial(1)
+            → 1 * factorial(0)
+               → 1           */</span></pre>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-bar">
+          <div class="code-dots"><span></span><span></span><span></span></div>
+          <span class="code-filename">fibonacci.c</span>
+        </div>
+        <pre style="font-size:12.5px"><span class="cm">/* fib(n) = fib(n-1) + fib(n-2) */</span>
+<span class="tp">int</span> <span class="fn">fib</span>(<span class="tp">int</span> n) {
+    <span class="cm">/* two base cases */</span>
+    <span class="kw">if</span> (n == <span class="nm">0</span>) <span class="kw">return</span> <span class="nm">0</span>;
+    <span class="kw">if</span> (n == <span class="nm">1</span>) <span class="kw">return</span> <span class="nm">1</span>;
+
+    <span class="kw">return</span> <span class="fn">fib</span>(n-<span class="nm">1</span>) + <span class="fn">fib</span>(n-<span class="nm">2</span>);
+}
+
+<span class="cm">/* WARNING: this is O(2ⁿ) — very slow
+   for large n. fib(50) makes over
+   a trillion function calls! */</span></pre>
+      </div>
+    </div>
+
+    <!-- Recursion visualizer -->
+    <div class="visualizer">
+      <div class="viz-bar">
+        <span class="viz-title">▶ Factorial Call Stack</span>
+        <div class="viz-controls">
+          <input id="rec-n" type="number" min="1" max="8" value="5" style="font-family:'IBM Plex Mono',monospace;font-size:12px;padding:6px 12px;border:1.5px solid var(--border);background:var(--bg);width:80px;outline:none;">
+          <button class="viz-btn" onclick="showRecursion()">Trace</button>
+        </div>
+      </div>
+      <div class="viz-body">
+        <div id="rec-display" style="font-family:'IBM Plex Mono',monospace;font-size:13px;line-height:2;color:var(--ink2);">Enter a number (1–8) and press Trace.</div>
+      </div>
+    </div>
+
+    <div class="divider">challenges</div>
+
+    <!-- Challenge 7 -->
+    <div class="challenge">
+      <div class="challenge-header">
+        <span class="challenge-title">Challenge 7 — Sum of Array (Recursive)</span>
+        <span class="challenge-badge medium">Medium</span>
+      </div>
+      <div class="challenge-body">
+        <p class="challenge-desc">Write <code>int sum(int arr[], int size)</code> recursively. No loops allowed. Think: the sum of an array is the <strong>first element</strong> plus the <strong>sum of the rest</strong>. What's your base case?</p>
+        <div class="challenge-example">
+          <div class="label">Example</div>
+          <div class="val">sum([3, 1, 4, 1, 5]) → 14</div>
+          <div class="val">sum([])              → 0  (base case)</div>
+        </div>
+        <textarea class="challenge-textarea" spellcheck="false" placeholder="#include <stdio.h>
+
+int sum(int arr[], int size) {
+    // your code here — no loops!
+}
+
+int main() {
+    int arr[] = {3, 1, 4, 1, 5};
+    printf(&quot;Sum: %d\n&quot;, sum(arr, 5));  // 14
+    return 0;
+}"></textarea>
+      </div>
+      <div class="hint-box" id="hint-c7">
+        💡 Base case: if size == 0, return 0. Recursive case: return arr[0] + sum(arr + 1, size - 1). The trick is arr+1 — it's a pointer to the next element, effectively giving you the "rest of the array".
+      </div>
+      <div class="result-box" id="result-c7"></div>
+      <div class="challenge-footer">
+        <button class="hint-btn" onclick="toggleHint('c7')">Show Hint</button>
+        <button class="check-btn" onclick="checkChallenge('c7', this)">Check Solution</button>
+      </div>
+    </div>
+
+    <!-- Challenge 8 -->
+    <div class="challenge">
+      <div class="challenge-header">
+        <span class="challenge-title">Challenge 8 — Power Function</span>
+        <span class="challenge-badge hard">Hard</span>
+      </div>
+      <div class="challenge-body">
+        <p class="challenge-desc">Write <code>int power(int base, int exp)</code> recursively. <code>base^exp</code> = base × base^(exp-1). The base case is when exp = 0 — anything to the power of 0 is 1. <strong>Bonus:</strong> can you make it O(log n) by halving the exponent each time?</p>
+        <div class="challenge-example">
+          <div class="label">Examples</div>
+          <div class="val">power(2, 10) → 1024</div>
+          <div class="val">power(3, 4)  → 81</div>
+          <div class="val">power(5, 0)  → 1</div>
+        </div>
+        <textarea class="challenge-textarea" spellcheck="false" placeholder="#include <stdio.h>
+
+int power(int base, int exp) {
+    // your code here
+}
+
+int main() {
+    printf(&quot;%d\n&quot;, power(2, 10));  // 1024
+    printf(&quot;%d\n&quot;, power(3, 4));   // 81
+    printf(&quot;%d\n&quot;, power(5, 0));   // 1
+    return 0;
+}"></textarea>
+      </div>
+      <div class="hint-box" id="hint-c8">
+        💡 Simple version: if exp==0 return 1, else return base * power(base, exp-1). Bonus fast version: if exp is even, compute half = power(base, exp/2) then return half*half. If odd, return base * power(base, exp-1). This halves the work each time → O(log n).
+      </div>
+      <div class="result-box" id="result-c8"></div>
+      <div class="challenge-footer">
+        <button class="hint-btn" onclick="toggleHint('c8')">Show Hint</button>
+        <button class="check-btn" onclick="checkChallenge('c8', this)">Check Solution</button>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══════════ SECTION 5: BIG O ═══════════ -->
+<section class="section" id="complexity">
+  <div class="section-header">
+    <div class="section-num-block"><div class="section-num-big">05</div></div>
+    <div class="section-title-block">
+      <div class="section-label">How Fast Is Your Code?</div>
+      <h2>Big O Thinking</h2>
+    </div>
+  </div>
+  <div class="section-body">
+
+    <div class="theory">
+      <p>Big O notation describes how an algorithm's running time <strong>grows</strong> as the input size grows. We don't care about exact milliseconds — those depend on hardware. We care about the <strong>shape</strong> of the growth curve.</p>
+      <p>We always consider the <strong>worst case</strong> and we <strong>drop constants</strong>. O(2n) and O(n) are the same class. O(n + 100) is just O(n). What matters is the dominant term — the one that wins as n gets huge.</p>
+      <div class="callout">
+        <span class="callout-icon">📏</span>
+        <p>The goal isn't to memorize notation. The goal is to ask: <strong>"if my input doubles, does my runtime double? Square? Stay the same?"</strong> That instinct — that automatic analysis — is what separates good programmers from great ones.</p>
+      </div>
+    </div>
+
+    <table class="complexity-table">
+      <thead>
+        <tr><th>Notation</th><th>Name</th><th>n=100</th><th>n=10,000</th><th>Example</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="good-cell">O(1)</td><td>Constant</td><td class="good-cell">1</td><td class="good-cell">1</td><td>Array access arr[i]</td></tr>
+        <tr><td class="good-cell">O(log n)</td><td>Logarithmic</td><td class="good-cell">7</td><td class="good-cell">14</td><td>Binary search</td></tr>
+        <tr><td class="good-cell">O(n)</td><td>Linear</td><td class="ok-cell">100</td><td class="ok-cell">10,000</td><td>Linear search</td></tr>
+        <tr><td class="ok-cell">O(n log n)</td><td>Linearithmic</td><td class="ok-cell">664</td><td class="ok-cell">133,000</td><td>Merge sort</td></tr>
+        <tr><td class="bad-cell">O(n²)</td><td>Quadratic</td><td class="bad-cell">10,000</td><td class="bad-cell">100,000,000</td><td>Bubble sort</td></tr>
+        <tr><td class="bad-cell">O(2ⁿ)</td><td>Exponential</td><td class="bad-cell">10³⁰</td><td class="bad-cell">∞ (effectively)</td><td>Naive fibonacci</td></tr>
+      </tbody>
+    </table>
+
+    <div class="divider">spot the complexity</div>
+
+    <!-- Challenge 9 -->
+    <div class="challenge">
+      <div class="challenge-header">
+        <span class="challenge-title">Challenge 9 — What Is the Complexity?</span>
+        <span class="challenge-badge medium">Medium</span>
+      </div>
+      <div class="challenge-body">
+        <p class="challenge-desc">Analyze each function below. In a comment next to each, write its Big O time complexity and explain why in one sentence. No code to write — this is a thinking exercise.</p>
+        <textarea class="challenge-textarea" style="min-height:320px" spellcheck="false">// What is the Big O of each function?
+// Write your answer as a comment on each line.
+
+// Function A
+int func_a(int arr[], int n) {
+    int sum = 0;
+    for (int i = 0; i < n; i++)   // O(?) — because...
+        sum += arr[i];
+    return sum;
+}
+
+// Function B
+void func_b(int n) {
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < n; j++)  // O(?) — because...
+            printf("%d %d\n", i, j);
+}
+
+// Function C
+int func_c(int arr[], int n, int t) {
+    int l = 0, r = n - 1;
+    while (l <= r) {               // O(?) — because...
+        int m = l + (r - l) / 2;
+        if (arr[m] == t) return m;
+        if (arr[m] < t) l = m + 1;
+        else r = m - 1;
+    }
+    return -1;
+}
+
+// Function D
+int func_d(int n) {               // O(?) — because...
+    if (n <= 1) return 1;
+    return func_d(n-1) + func_d(n-2);
+}}</textarea>
+      </div>
+      <div class="hint-box" id="hint-c9">
+        💡 A: O(n) — one loop through n elements. B: O(n²) — two nested loops, each 0 to n. C: O(log n) — halves the search space each iteration. D: O(2ⁿ) — each call spawns two more calls, creating an exponential tree.
+      </div>
+      <div class="result-box" id="result-c9"></div>
+      <div class="challenge-footer">
+        <button class="hint-btn" onclick="toggleHint('c9')">Show Hint</button>
+        <button class="check-btn" onclick="checkChallenge('c9', this)">Reveal Answers</button>
+      </div>
+    </div>
+
+    <!-- Final challenge -->
+    <div class="challenge">
+      <div class="challenge-header">
+        <span class="challenge-title">Challenge 10 — Putting It All Together</span>
+        <span class="challenge-badge hard">Hard</span>
+      </div>
+      <div class="challenge-body">
+        <p class="challenge-desc">Write a function <code>int find_pair(int arr[], int size, int target)</code> that returns <code>1</code> if any two elements in the array add up to <code>target</code>. The array is <strong>already sorted</strong>. Use the two-pointer technique to solve it in <strong>O(n)</strong> — not the naive O(n²) nested loop.</p>
+        <div class="challenge-example">
+          <div class="label">Examples</div>
+          <div class="val">arr=[1,3,5,7,9], target=12 → 1  (3+9 or 5+7)</div>
+          <div class="val">arr=[1,3,5,7,9], target=4  → 0  (no pair sums to 4)</div>
+        </div>
+        <textarea class="challenge-textarea" spellcheck="false" placeholder="#include <stdio.h>
+
+// O(n) solution using two pointers
+int find_pair(int arr[], int size, int target) {
+    // your code here
+}
+
+int main() {
+    int arr[] = {1, 3, 5, 7, 9};
+    int size = sizeof(arr) / sizeof(arr[0]);
+    printf(&quot;%d\n&quot;, find_pair(arr, size, 12));  // 1
+    printf(&quot;%d\n&quot;, find_pair(arr, size, 4));   // 0
+    return 0;
+}"></textarea>
+      </div>
+      <div class="hint-box" id="hint-c10">
+        💡 Set left=0, right=size-1. While left &lt; right: compute sum = arr[left]+arr[right]. If sum==target return 1. If sum &lt; target, we need a bigger sum — move left++. If sum > target, we need smaller — move right--. If the loop ends without finding, return 0.
+      </div>
+      <div class="result-box" id="result-c10"></div>
+      <div class="challenge-footer">
+        <button class="hint-btn" onclick="toggleHint('c10')">Show Hint</button>
+        <button class="check-btn" onclick="checkChallenge('c10', this)">Check Solution</button>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<footer>
+  <span>Algorithms · Introduction · C Programming</span>
+  <span>Think first. Code second. Always.</span>
+</footer>
+
+<script>
+// ── PROGRESS ──
+window.addEventListener('scroll', () => {
+  const el = document.documentElement;
+  const p = el.scrollTop / (el.scrollHeight - el.clientHeight);
+  document.getElementById('progress').style.width = (p * 100) + '%';
+});
+
+// ── INTERSECTION OBSERVER ──
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.08 });
+document.querySelectorAll('.section').forEach(s => obs.observe(s));
+
+// ── LINEAR SEARCH DATA ──
+const lsData = [14, 3, 27, 9, 41, 6, 18, 33, 7, 22];
+let lsTimer = null;
+
+function buildArray(containerId, data, activeIdx = -1, foundIdx = -1, checkedUpto = -1) {
+  const container = document.getElementById(containerId);
+  const maxVal = Math.max(...data);
+  container.innerHTML = data.map((v, i) => {
+    let cls = 'array-cell';
+    if (i === foundIdx) cls += ' found';
+    else if (i === activeIdx) cls += ' active';
+    else if (i < checkedUpto) cls += ' checked';
+    const h = Math.round((v / maxVal) * 90) + 10;
+    return `<div class="${cls}">
+      <div class="cell-bar" style="height:${h}px"></div>
+      <div class="cell-val">${v}</div>
+      <div class="cell-idx">[${i}]</div>
+    </div>`;
+  }).join('');
+}
+
+function resetLinear() {
+  clearTimeout(lsTimer);
+  buildArray('ls-array', lsData);
+  document.getElementById('ls-status').innerHTML = 'Enter a number above and press Search.';
+}
+
+function startLinear() {
+  clearTimeout(lsTimer);
+  const target = parseInt(document.getElementById('ls-target').value);
+  if (isNaN(target)) return;
+  let i = 0;
+  const status = document.getElementById('ls-status');
+
+  function step() {
+    if (i >= lsData.length) {
+      buildArray('ls-array', lsData, -1, -1, lsData.length);
+      status.innerHTML = `<span class="miss">Not found.</span> Checked all ${lsData.length} elements.`;
+      return;
+    }
+    buildArray('ls-array', lsData, i, -1, i);
+    status.innerHTML = `<span class="step">Step ${i+1}:</span> Checking index [${i}] → value ${lsData[i]}…`;
+    if (lsData[i] === target) {
+      buildArray('ls-array', lsData, -1, i, i);
+      status.innerHTML = `<span class="hit">Found ${target} at index [${i}]</span> after ${i+1} comparison${i===0?'':'s'}.`;
+      return;
+    }
+    i++;
+    lsTimer = setTimeout(step, 600);
+  }
+  step();
+}
+
+// ── BINARY SEARCH DATA ──
+const bsData = [2, 5, 9, 14, 23, 31, 42, 58, 67, 76];
+let bsTimer = null;
+
+function resetBinary() {
+  clearTimeout(bsTimer);
+  buildArray('bs-array', bsData);
+  document.getElementById('bs-status').innerHTML = 'Array is sorted. Enter a number and press Search.';
+}
+
+function startBinary() {
+  clearTimeout(bsTimer);
+  const target = parseInt(document.getElementById('bs-target').value);
+  if (isNaN(target)) return;
+  const status = document.getElementById('bs-status');
+  let left = 0, right = bsData.length - 1, step = 0;
+
+  function next() {
+    if (left > right) {
+      buildArray('bs-array', bsData);
+      status.innerHTML = `<span class="miss">Not found.</span> Eliminated all possibilities in ${step} step${step===1?'':'s'}.`;
+      return;
+    }
+    step++;
+    const mid = left + Math.floor((right - left) / 2);
+    // colour: active=mid, checked=outside [left,right]
+    const container = document.getElementById('bs-array');
+    const maxVal = Math.max(...bsData);
+    container.innerHTML = bsData.map((v, i) => {
+      let cls = 'array-cell';
+      if (i === mid) cls += ' active';
+      else if (i < left || i > right) cls += ' checked';
+      const h = Math.round((v / maxVal) * 90) + 10;
+      return `<div class="${cls}">
+        <div class="cell-bar" style="height:${h}px"></div>
+        <div class="cell-val">${v}</div>
+        <div class="cell-idx">[${i}]</div>
+      </div>`;
+    }).join('');
+
+    if (bsData[mid] === target) {
+      buildArray('bs-array', bsData, -1, mid, -1);
+      status.innerHTML = `<span class="hit">Found ${target} at index [${mid}]</span> in ${step} step${step===1?'':'s'}! Binary search is fast.`;
+      return;
+    }
+    if (bsData[mid] < target) {
+      status.innerHTML = `<span class="step">Step ${step}:</span> mid=[${mid}] value=${bsData[mid]} < ${target} → search RIGHT half`;
+      left = mid + 1;
+    } else {
+      status.innerHTML = `<span class="step">Step ${step}:</span> mid=[${mid}] value=${bsData[mid]} > ${target} → search LEFT half`;
+      right = mid - 1;
+    }
+    bsTimer = setTimeout(next, 800);
+  }
+  next();
+}
+
+// ── RECURSION TRACER ──
+function showRecursion() {
+  const n = parseInt(document.getElementById('rec-n').value);
+  if (isNaN(n) || n < 1 || n > 8) {
+    document.getElementById('rec-display').textContent = 'Please enter a number between 1 and 8.';
+    return;
+  }
+  const lines = [];
+  function trace(k, depth) {
+    const indent = '&nbsp;&nbsp;&nbsp;&nbsp;'.repeat(depth);
+    lines.push(`${indent}<span style="color:var(--accent2)">factorial(${k})</span>`);
+    if (k === 0) {
+      lines.push(`${indent}&nbsp;&nbsp;→ base case: returns <span style="color:var(--accent3)">1</span>`);
+      return 1;
+    }
+    const sub = trace(k - 1, depth + 1);
+    const result = k * sub;
+    lines.push(`${indent}&nbsp;&nbsp;→ ${k} × ${sub} = <span style="color:var(--accent3)">${result}</span>`);
+    return result;
+  }
+  trace(n, 0);
+  document.getElementById('rec-display').innerHTML = lines.join('<br>');
+}
+
+// ── HINTS ──
+function toggleHint(id) {
+  const box = document.getElementById('hint-' + id);
+  box.classList.toggle('visible');
+}
+
+// ── CHALLENGE CHECKER ──
+const solutions = {
+  c1: {
+    keywords: ['find_max', 'max', 'arr[i]', 'arr[0]'],
+    patterns: [/int\s+find_max/, /max\s*=\s*arr\[0\]|max\s*=\s*arr\[i\]/],
+    pass: 'Correct! Starting with arr[0] as the assumed max and looping through is exactly right.',
+    fail: 'Not quite. Make sure you: 1) start max = arr[0], 2) loop through all elements, 3) update max if arr[i] > max.'
+  },
+  c2: {
+    patterns: [/int\s+count/, /count\s*\+\+|counter\s*\+\+/],
+    pass: 'Correct! Incrementing a counter for each match is the right approach.',
+    fail: 'Not quite. You need a counter variable that increments each time arr[i] == target.'
+  },
+  c3: {
+    patterns: [/is_sorted/, /arr\[i\]\s*<\s*arr\[i\s*-\s*1\]|arr\[i-1\]\s*>\s*arr\[i\]/],
+    pass: 'Correct! Checking each adjacent pair and returning 0 on any inversion is the right approach.',
+    fail: 'Not quite. Compare arr[i] with arr[i-1]. If arr[i] < arr[i-1] at any point, the array is not sorted.'
+  },
+  c4: {
+    patterns: [/binary_search/, /left\s*=\s*0/, /right\s*=\s*size\s*-\s*1|right\s*=\s*n\s*-\s*1/, /mid/, /left\s*<=\s*right/],
+    pass: 'Correct! You have the key ingredients: left/right bounds, the while loop, midpoint calculation, and halving the search space.',
+    fail: 'Not quite. You need: int left=0, right=size-1; while(left<=right); compute mid; return mid if found; adjust left or right otherwise.'
+  },
+  c5: {
+    patterns: [/is_palindrome/, /arr\[left\]\s*!=\s*arr\[right\]|arr\[right\]\s*!=\s*arr\[left\]/, /left\+\+.*right--|right--.*left\+\+/s],
+    pass: 'Correct! Comparing from both ends and returning 0 on any mismatch is exactly the two-pointer palindrome check.',
+    fail: 'Not quite. Use left=0, right=size-1. If arr[left] != arr[right], return 0. Then left++, right--.'
+  },
+  c6: {
+    patterns: [/void\s+reverse/, /tmp|temp/, /arr\[left\]\s*=\s*arr\[right\]|arr\[right\]\s*=\s*arr\[left\]/],
+    pass: 'Correct! Swapping elements from both ends using a temp variable is the in-place reversal.',
+    fail: 'Not quite. Use a temp variable to swap arr[left] and arr[right], then move the pointers inward.'
+  },
+  c7: {
+    patterns: [/int\s+sum/, /size\s*==\s*0/, /arr\[0\]\s*\+\s*sum|sum.*arr\+1/],
+    pass: 'Correct! Base case size==0 returns 0, recursive case returns arr[0] + sum(arr+1, size-1). Perfect.',
+    fail: 'Not quite. Base case: if size==0 return 0. Recursive case: return arr[0] + sum(arr+1, size-1).'
+  },
+  c8: {
+    patterns: [/int\s+power/, /exp\s*==\s*0/, /base\s*\*\s*power/],
+    pass: 'Correct! Base case exp==0 returns 1, recursive case multiplies base by power(base, exp-1).',
+    fail: 'Not quite. Base case: if exp==0 return 1. Recursive case: return base * power(base, exp-1).'
+  },
+  c9: {
+    keywords: ['O(n)', 'O(n²)', 'O(log n)', 'O(2'],
+    patterns: [/O\(n\)/, /O\(n.{1,3}2\)|O\(n\^2\)|O\(n2\)/],
+    pass: 'Correct! A: O(n), B: O(n²), C: O(log n), D: O(2ⁿ). Understanding these shapes is more important than the math.',
+    fail: "The answers are: A → O(n) [one loop], B → O(n²) [nested loops], C → O(log n) [halving each step], D → O(2ⁿ) [each call makes two more calls]."
+  },
+  c10: {
+    patterns: [/find_pair/, /left\s*=\s*0/, /right\s*=\s*size\s*-\s*1|right\s*=\s*n\s*-\s*1/, /arr\[left\]\s*\+\s*arr\[right\]|sum\s*=\s*arr/, /left\+\+/, /right--/],
+    pass: 'Excellent! Two pointers on a sorted array: move left up when sum is too small, move right down when sum is too big. O(n) elegance.',
+    fail: 'Not quite. left=0, right=size-1. Compute sum=arr[left]+arr[right]. If sum==target return 1. If sum<target, left++. If sum>target, right--.'
+  }
+};
+
+function checkChallenge(id, btn) {
+  const challenge = btn.closest('.challenge');
+  const code = challenge.querySelector('.challenge-textarea').value;
+  const sol = solutions[id];
+  const result = document.getElementById('result-' + id);
+
+  const patternsMatch = sol.patterns
+    ? sol.patterns.every(p => p.test(code))
+    : true;
+  const keywordsMatch = sol.keywords
+    ? sol.keywords.some(k => code.includes(k))
+    : true;
+
+  const pass = patternsMatch && keywordsMatch && code.trim().length > 60;
+
+  result.className = 'result-box visible ' + (pass ? 'pass' : 'fail');
+  result.textContent = pass ? '✓ ' + sol.pass : '✗ ' + sol.fail;
+}
+
+// ── INIT ──
+resetLinear();
+resetBinary();
+</script>
+</body>
+</html>

@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Git — Visual Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@300;400;600;700;900&family=Fraunces:ital,wght@0,300;0,600;0,900;1,300;1,600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f0e8;
+  --bg2: #ede8df;
+  --ink: #1a1410;
+  --ink-light: #6b5f52;
+  --ink-faint: #b0a89e;
+  --accent: #c8410a;
+  --accent2: #1a6b3c;
+  --accent3: #1a4a8a;
+  --accent4: #8a1a6b;
+  --gold: #c8860a;
+  --border: #d4cdc4;
+  --card: #faf7f2;
+  --commit-main: #c8410a;
+  --commit-branch: #1a6b3c;
+  --commit-remote: #1a4a8a;
+  --commit-merge: #8a1a6b;
+  --line-h: 2px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Inconsolata', monospace;
+  min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* Paper texture via css pattern */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: 
+    repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(0,0,0,0.03) 27px, rgba(0,0,0,0.03) 28px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.page {
+  position: relative;
+  z-index: 1;
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 60px 32px 80px;
+}
+
+/* ── HEADER ── */
+header {
+  margin-bottom: 56px;
+  border-bottom: 3px solid var(--ink);
+  padding-bottom: 32px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.header-left .eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+h1 {
+  font-family: 'Fraunces', serif;
+  font-size: clamp(44px, 8vw, 80px);
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+h1 em {
+  font-style: italic;
+  color: var(--accent);
+}
+
+.header-desc {
+  font-size: 13px;
+  color: var(--ink-light);
+  line-height: 1.6;
+  max-width: 280px;
+  text-align: right;
+}
+
+/* ── TOPIC TABS ── */
+.topic-tabs {
+  display: flex;
+  gap: 0;
+  margin-bottom: 36px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  overflow: hidden;
+  flex-wrap: wrap;
+}
+
+.topic-tab {
+  font-family: 'Inconsolata', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 10px 20px;
+  background: transparent;
+  border: none;
+  border-right: 2px solid var(--ink);
+  color: var(--ink-light);
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.topic-tab:last-child { border-right: none; }
+.topic-tab:hover { background: var(--bg2); color: var(--ink); }
+.topic-tab.active {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+/* ── MAIN LAYOUT ── */
+.main-grid {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 800px) { .main-grid { grid-template-columns: 1fr; } }
+
+/* ── VISUALIZER CARD ── */
+.viz-card {
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+}
+
+.viz-header {
+  padding: 20px 24px 16px;
+  border-bottom: 2px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.viz-title {
+  font-family: 'Fraunces', serif;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.viz-controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  font-family: 'Inconsolata', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 7px 16px;
+  background: transparent;
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  cursor: pointer;
+  transition: all 0.12s;
+}
+
+.btn:hover { background: var(--ink); color: var(--bg); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: white; }
+.btn.primary:hover { background: #a33508; border-color: #a33508; }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* ── GIT GRAPH CANVAS ── */
+.graph-wrap {
+  padding: 28px 24px;
+  min-height: 280px;
+  overflow-x: auto;
+}
+
+svg.git-graph {
+  display: block;
+  min-width: 100%;
+  overflow: visible;
+}
+
+/* SVG elements */
+.commit-circle {
+  cursor: pointer;
+  transition: r 0.2s;
+}
+.commit-circle:hover { filter: brightness(1.2); }
+
+.commit-label {
+  font-family: 'Inconsolata', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  pointer-events: none;
+  fill: var(--ink);
+}
+
+.branch-label {
+  font-family: 'Inconsolata', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  pointer-events: none;
+}
+
+.edge-line {
+  stroke-width: 2.5;
+  fill: none;
+  stroke-linecap: round;
+}
+
+/* ── STEP DESCRIPTION ── */
+.step-bar {
+  border-top: 2px solid var(--ink);
+  padding: 14px 24px;
+  background: var(--bg2);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.step-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+.step-text { font-size: 13px; line-height: 1.55; color: var(--ink); }
+.step-text strong { color: var(--accent); }
+
+/* Command pill */
+.cmd-bar {
+  border-top: 1px solid var(--border);
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cmd-pill {
+  display: inline-block;
+  background: var(--ink);
+  color: #a8e6c0;
+  font-family: 'Inconsolata', monospace;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 14px;
+  border-radius: 2px;
+  letter-spacing: 0.03em;
+}
+
+.cmd-label {
+  font-size: 11px;
+  color: var(--ink-faint);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ── STEP NAVIGATOR ── */
+.nav-strip {
+  border-top: 2px solid var(--ink);
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.step-dots {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.step-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+  border: 1.5px solid var(--ink-faint);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.step-dot.active {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.step-dot.done {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.step-counter {
+  font-size: 11px;
+  color: var(--ink-light);
+  letter-spacing: 0.1em;
+}
+
+/* ── SIDE PANEL ── */
+.side-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.info-card {
+  background: var(--card);
+  border: 2px solid var(--ink);
+}
+
+.info-card-title {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-light);
+  padding: 10px 16px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.info-card-body {
+  padding: 14px 16px;
+}
+
+/* Concept explanation */
+.concept-text {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink-light);
+}
+
+.concept-text strong { color: var(--ink); }
+.concept-text em { color: var(--accent); font-style: normal; font-weight: 700; }
+
+/* Branches state */
+.branch-list { display: flex; flex-direction: column; gap: 6px; }
+
+.branch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  background: var(--bg2);
+  font-size: 12px;
+}
+
+.branch-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.branch-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.branch-head { font-size: 10px; color: var(--ink-faint); font-family: 'Inconsolata', monospace; }
+.branch-current { font-size: 9px; letter-spacing: 0.1em; color: var(--accent); font-weight: 700; }
+
+/* Working tree */
+.working-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.wt-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+}
+
+.wt-status {
+  font-size: 10px;
+  font-weight: 700;
+  width: 20px;
+  text-align: center;
+}
+
+.wt-file { color: var(--ink-light); }
+.wt-new { color: var(--accent2); }
+.wt-modified { color: var(--gold); }
+.wt-staged { color: var(--accent3); }
+.wt-committed { color: var(--ink-faint); }
+
+/* ── EXPLANATION TABS ── */
+.exp-section {
+  margin-top: 24px;
+  background: var(--card);
+  border: 2px solid var(--ink);
+}
+
+.exp-tabs {
+  display: flex;
+  border-bottom: 2px solid var(--ink);
+  overflow-x: auto;
+}
+
+.exp-tab {
+  font-family: 'Inconsolata', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 10px 18px;
+  background: transparent;
+  border: none;
+  border-right: 2px solid var(--ink);
+  color: var(--ink-light);
+  cursor: pointer;
+  transition: all 0.12s;
+  white-space: nowrap;
+}
+
+.exp-tab:last-child { border-right: none; }
+.exp-tab:hover { background: var(--bg2); color: var(--ink); }
+.exp-tab.active { background: var(--ink); color: var(--bg); }
+
+.exp-panel { padding: 24px 28px; display: none; }
+.exp-panel.active { display: block; }
+
+.exp-panel p {
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--ink-light);
+  margin-bottom: 16px;
+}
+
+.exp-panel p strong { color: var(--ink); }
+.exp-panel p:last-child { margin-bottom: 0; }
+
+/* Code block */
+.code-block {
+  background: var(--ink);
+  color: #d4e8c8;
+  font-family: 'Inconsolata', monospace;
+  font-size: 13px;
+  line-height: 1.75;
+  padding: 20px 22px;
+  overflow-x: auto;
+  white-space: pre;
+  margin: 12px 0;
+  border-radius: 2px;
+}
+
+.kw  { color: #f7a8a0; }
+.cm  { color: #6a8060; font-style: italic; }
+.br  { color: #a8d8b0; }
+.hs  { color: #f0d080; }
+.op  { color: #d0a8f0; }
+
+/* Analogy cards */
+.analogy-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.analogy-card {
+  border: 1.5px solid var(--border);
+  background: var(--bg2);
+  padding: 14px;
+}
+
+.analogy-icon { font-size: 22px; margin-bottom: 6px; }
+.analogy-title { font-size: 12px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+.analogy-text { font-size: 11px; color: var(--ink-light); line-height: 1.6; }
+
+/* Cheatsheet */
+.cheat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  background: var(--ink);
+  border: 2px solid var(--ink);
+  margin-top: 8px;
+}
+
+.cheat-cell {
+  background: var(--card);
+  padding: 10px 14px;
+}
+
+.cheat-cmd {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 2px;
+}
+
+.cheat-desc {
+  font-size: 11px;
+  color: var(--ink-light);
+  line-height: 1.4;
+}
+
+@media (max-width: 600px) {
+  .cheat-grid { grid-template-columns: 1fr; }
+}
+
+/* Animate in */
+@keyframes fadeUp {
+  from { opacity:0; transform: translateY(14px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+
+.viz-card, .side-panel, .exp-section {
+  animation: fadeUp 0.4s ease both;
+}
+
+.side-panel { animation-delay: 0.08s; }
+.exp-section { animation-delay: 0.16s; }
+
+/* Commit animation */
+@keyframes popIn {
+  0%   { r: 0; opacity: 0; }
+  70%  { r: 11; }
+  100% { r: 9; opacity: 1; }
+}
+
+.commit-new { animation: popIn 0.35s ease both; }
+
+/* Highlight pulse */
+@keyframes pulse {
+  0%,100% { opacity: 1; }
+  50%      { opacity: 0.5; }
+}
+
+.highlight { animation: pulse 1s ease infinite; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-left">
+      <div class="eyebrow">// version control</div>
+      <h1>Under<standing<br><em>Git</em></h1>
+    </div>
+    <p class="header-desc">An interactive visual guide to how Git thinks, branches, merges, and moves history around.</p>
+  </header>
+
+  <!-- TOPIC TABS -->
+  <div class="topic-tabs">
+    <button class="topic-tab active" onclick="loadTopic('commits')">Commits</button>
+    <button class="topic-tab" onclick="loadTopic('branching')">Branching</button>
+    <button class="topic-tab" onclick="loadTopic('merging')">Merging</button>
+    <button class="topic-tab" onclick="loadTopic('rebase')">Rebase</button>
+    <button class="topic-tab" onclick="loadTopic('remote')">Remote</button>
+    <button class="topic-tab" onclick="loadTopic('staging')">Staging Area</button>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="main-grid">
+
+    <!-- VISUALIZER -->
+    <div class="viz-card">
+      <div class="viz-header">
+        <div class="viz-title" id="vizTitle">Making Commits</div>
+        <div class="viz-controls">
+          <button class="btn" id="prevBtn" onclick="prevStep()" disabled>← Prev</button>
+          <button class="btn primary" id="nextBtn" onclick="nextStep()">Next →</button>
+          <button class="btn" onclick="resetTopic()">↺ Reset</button>
+        </div>
+      </div>
+
+      <div class="graph-wrap">
+        <svg id="gitGraph" class="git-graph" height="240" viewBox="0 0 700 240"></svg>
+      </div>
+
+      <div class="cmd-bar">
+        <span class="cmd-label">Command:</span>
+        <span class="cmd-pill" id="cmdPill">git init</span>
+      </div>
+
+      <div class="step-bar">
+        <div class="step-icon" id="stepIcon">📁</div>
+        <div class="step-text" id="stepText">This is your project folder. Git isn't tracking anything yet.</div>
+      </div>
+
+      <div class="nav-strip">
+        <div class="step-dots" id="stepDots"></div>
+        <div class="step-counter" id="stepCounter">Step 1 / 1</div>
+      </div>
+    </div>
+
+    <!-- SIDE PANEL -->
+    <div class="side-panel">
+
+      <div class="info-card">
+        <div class="info-card-title">Branches</div>
+        <div class="info-card-body">
+          <div class="branch-list" id="branchList">
+            <div class="branch-row">
+              <div class="branch-name">
+                <div class="branch-dot" style="background:#c8410a"></div>
+                main
+                <span class="branch-current">HEAD</span>
+              </div>
+              <div class="branch-head">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <div class="info-card-title">Working Tree</div>
+        <div class="info-card-body">
+          <div class="working-tree" id="workingTree">
+            <div class="wt-row">
+              <span class="wt-status wt-committed">✓</span>
+              <span class="wt-file">nothing yet</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <div class="info-card-title">Key Concept</div>
+        <div class="info-card-body">
+          <div class="concept-text" id="conceptText">
+            Git tracks your project as a <strong>series of snapshots</strong>, not file diffs. Each commit is a complete picture of your project at a moment in time.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- EXPLANATION SECTION -->
+  <div class="exp-section">
+    <div class="exp-tabs">
+      <button class="exp-tab active" onclick="showExpTab('idea', this)">💡 The Idea</button>
+      <button class="exp-tab" onclick="showExpTab('commands', this)">⌨️ Commands</button>
+      <button class="exp-tab" onclick="showExpTab('analogy', this)">🗺 Analogy</button>
+      <button class="exp-tab" onclick="showExpTab('cheat', this)">📋 Cheatsheet</button>
+    </div>
+    <div class="exp-panel active" id="panel-idea"></div>
+    <div class="exp-panel" id="panel-commands"></div>
+    <div class="exp-panel" id="panel-analogy"></div>
+    <div class="exp-panel" id="panel-cheat"></div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  DATA — Topics, Steps, Explanations
+// ═══════════════════════════════════════════════════════
+
+const COLORS = {
+  main:   '#c8410a',
+  branch: '#1a6b3c',
+  remote: '#1a4a8a',
+  merge:  '#8a1a6b',
+  rebase: '#c8860a',
+  ink:    '#1a1410',
+  bg:     '#faf7f2',
+};
+
+const TOPICS = {
+
+  // ─── COMMITS ────────────────────────────────────────
+  commits: {
+    title: 'Making Commits',
+    concept: 'Git tracks your project as a <strong>series of snapshots</strong>. Each <em>commit</em> is a complete picture of your project at that moment — a save point you can always return to. Every commit points back to its parent.',
+    steps: [
+      {
+        cmd: 'git init',
+        icon: '📁',
+        text: 'You have a project folder. Running <strong>git init</strong> creates a hidden <strong>.git</strong> directory inside it. Git is now watching — but nothing is committed yet.',
+        branches: [{ name: 'main', color: COLORS.main, head: '—', current: true }],
+        tree: [{ status: '?', cls: 'wt-new', file: 'no commits yet' }],
+        graph: (svg) => { renderEmpty(svg); }
+      },
+      {
+        cmd: 'git add . && git commit -m "Initial commit"',
+        icon: '📸',
+        text: '<strong>Commit A</strong> is created. Git takes a snapshot of your project and stores it permanently. The <strong>main</strong> branch pointer now points to A.',
+        branches: [{ name: 'main', color: COLORS.main, head: 'a1b2c3', current: true }],
+        tree: [
+          { status: '✓', cls: 'wt-committed', file: 'README.md' },
+          { status: '✓', cls: 'wt-committed', file: 'index.html' },
+        ],
+        graph: (svg) => {
+          drawEdge(svg, 120, 120, 220, 120, COLORS.main);
+          drawCommit(svg, 220, 120, COLORS.main, 'A', 'Initial commit', true);
+          drawBranchLabel(svg, 220, 90, 'main', COLORS.main);
+          drawHEAD(svg, 220, 60);
+        }
+      },
+      {
+        cmd: 'git commit -m "Add styles"',
+        icon: '📸',
+        text: '<strong>Commit B</strong> is added. It stores a pointer back to A (its <em>parent</em>). The main branch pointer advances to B automatically. HEAD always points to the latest commit on the active branch.',
+        branches: [{ name: 'main', color: COLORS.main, head: 'd4e5f6', current: true }],
+        tree: [
+          { status: '✓', cls: 'wt-committed', file: 'README.md' },
+          { status: '✓', cls: 'wt-committed', file: 'index.html' },
+          { status: '✓', cls: 'wt-committed', file: 'style.css' },
+        ],
+        graph: (svg) => {
+          drawEdge(svg, 120, 120, 220, 120, COLORS.main);
+          drawCommit(svg, 220, 120, COLORS.main, 'A', 'Initial commit', false);
+          drawEdge(svg, 220, 120, 360, 120, COLORS.main);
+          drawCommit(svg, 360, 120, COLORS.main, 'B', 'Add styles', true);
+          drawBranchLabel(svg, 360, 90, 'main', COLORS.main);
+          drawHEAD(svg, 360, 60);
+        }
+      },
+      {
+        cmd: 'git commit -m "Add features"',
+        icon: '📸',
+        text: '<strong>Commit C</strong> joins the chain. Every commit has a unique <strong>hash</strong> (like a1b2c3d) that identifies it forever. The chain of commits A → B → C is your project\'s entire history.',
+        branches: [{ name: 'main', color: COLORS.main, head: 'g7h8i9', current: true }],
+        tree: [
+          { status: '✓', cls: 'wt-committed', file: 'README.md' },
+          { status: '✓', cls: 'wt-committed', file: 'index.html' },
+          { status: '✓', cls: 'wt-committed', file: 'style.css' },
+          { status: '✓', cls: 'wt-committed', file: 'app.js' },
+        ],
+        graph: (svg) => {
+          drawEdge(svg, 120, 120, 220, 120, COLORS.main);
+          drawCommit(svg, 220, 120, COLORS.main, 'A', 'Initial', false);
+          drawEdge(svg, 220, 120, 360, 120, COLORS.main);
+          drawCommit(svg, 360, 120, COLORS.main, 'B', 'Add styles', false);
+          drawEdge(svg, 360, 120, 500, 120, COLORS.main);
+          drawCommit(svg, 500, 120, COLORS.main, 'C', 'Add features', true);
+          drawBranchLabel(svg, 500, 90, 'main', COLORS.main);
+          drawHEAD(svg, 500, 60);
+        }
+      },
+    ],
+    idea: `<p><strong>A commit is a snapshot, not a diff.</strong> When you commit, Git stores a complete picture of your project — which files exist, and what's in them. It doesn't store "line 5 changed from X to Y." It stores the entire state.</p>
+<p>Each commit has a <strong>parent pointer</strong>: it points backward to the commit before it. This creates a chain. That chain is your project history, and it can never be broken — commits are immutable once created.</p>
+<p>Each commit gets a <strong>SHA-1 hash</strong> like <code>a1b2c3d4...</code> — a 40-character fingerprint computed from the commit's contents. This means if anything changes, the hash changes. Git uses this to guarantee integrity.</p>`,
+    commands: `<div class="code-block"><span class="cm"># Initialize a new repo</span>
+<span class="kw">git</span> init
+
+<span class="cm"># Stage all changes</span>
+<span class="kw">git</span> add .
+<span class="kw">git</span> add &lt;filename&gt;    <span class="cm"># stage one file</span>
+
+<span class="cm"># Create a commit (snapshot)</span>
+<span class="kw">git</span> commit -m <span class="hs">"Your message here"</span>
+
+<span class="cm"># See your commit history</span>
+<span class="kw">git</span> log
+<span class="kw">git</span> log --oneline    <span class="cm"># compact view</span>
+
+<span class="cm"># See what changed since last commit</span>
+<span class="kw">git</span> status
+<span class="kw">git</span> diff</div>`,
+    analogy: [
+      { icon: '📸', title: 'A Camera', text: 'Each commit is a photo of your project. You keep all the photos, and can look back at any of them.' },
+      { icon: '🎮', title: 'A Save Point', text: 'Like saving a game. You can always load a previous save if things go wrong.' },
+      { icon: '📚', title: 'A Changelog', text: 'A log of exactly who changed what and when, with a message explaining why.' },
+    ],
+  },
+
+  // ─── BRANCHING ──────────────────────────────────────
+  branching: {
+    title: 'Branching',
+    concept: '<em>Branches</em> let you diverge from the main line of work and develop in isolation. A branch is just a <strong>lightweight pointer</strong> to a commit — creating one costs almost nothing. You can have dozens of branches simultaneously.',
+    steps: [
+      {
+        cmd: '# on main, 3 commits exist',
+        icon: '🌿',
+        text: 'We start with <strong>main</strong> at commit C. All is well. Now we want to add a new feature without risking the stable code on main.',
+        branches: [{ name: 'main', color: COLORS.main, head: 'g7h8i9', current: true }],
+        tree: [{ status: '✓', cls: 'wt-committed', file: 'project files (stable)' }],
+        graph: (svg) => {
+          threeCommits(svg);
+          drawBranchLabel(svg, 500, 90, 'main', COLORS.main);
+          drawHEAD(svg, 500, 60);
+        }
+      },
+      {
+        cmd: 'git checkout -b feature/login',
+        icon: '🌿',
+        text: '<strong>git checkout -b</strong> creates a new branch AND switches to it. The <em>feature/login</em> branch now points to the same commit C as main — it\'s just a new label. HEAD moves to the new branch.',
+        branches: [
+          { name: 'main', color: COLORS.main, head: 'g7h8i9', current: false },
+          { name: 'feature/login', color: COLORS.branch, head: 'g7h8i9', current: true },
+        ],
+        tree: [{ status: '✓', cls: 'wt-committed', file: 'project files (same as main)' }],
+        graph: (svg) => {
+          threeCommits(svg);
+          drawBranchLabel(svg, 500, 90, 'main', COLORS.main);
+          drawBranchLabel(svg, 500, 168, 'feature/login', COLORS.branch);
+          drawHEAD(svg, 500, 60, 'feature/login');
+        }
+      },
+      {
+        cmd: 'git commit -m "Add login form"',
+        icon: '📸',
+        text: 'We make commit <strong>D</strong> on the feature branch. The feature branch pointer advances to D — but <strong>main stays at C</strong>. The branches have now diverged.',
+        branches: [
+          { name: 'main', color: COLORS.main, head: 'g7h8i9', current: false },
+          { name: 'feature/login', color: COLORS.branch, head: 'j1k2l3', current: true },
+        ],
+        tree: [
+          { status: '✓', cls: 'wt-committed', file: 'project files' },
+          { status: '✓', cls: 'wt-committed', file: 'login.html (new!)' },
+        ],
+        graph: (svg) => {
+          threeCommits(svg);
+          drawBranchLabel(svg, 500, 90, 'main', COLORS.main);
+          drawEdge(svg, 500, 120, 600, 175, COLORS.branch);
+          drawCommit(svg, 600, 175, COLORS.branch, 'D', 'Add login form', true);
+          drawBranchLabel(svg, 600, 205, 'feature/login', COLORS.branch);
+          drawHEAD(svg, 600, 175, 'top');
+        }
+      },
+      {
+        cmd: 'git checkout main',
+        icon: '🔀',
+        text: 'Switching back to <strong>main</strong> restores your working directory to exactly what it looked like at commit C. The login files vanish — they\'re safely stored in the feature branch.',
+        branches: [
+          { name: 'main', color: COLORS.main, head: 'g7h8i9', current: true },
+          { name: 'feature/login', color: COLORS.branch, head: 'j1k2l3', current: false },
+        ],
+        tree: [{ status: '✓', cls: 'wt-committed', file: 'project files (login.html gone!)' }],
+        graph: (svg) => {
+          threeCommits(svg);
+          drawBranchLabel(svg, 500, 90, 'main', COLORS.main);
+          drawHEAD(svg, 500, 60);
+          drawEdge(svg, 500, 120, 600, 175, COLORS.branch);
+          drawCommit(svg, 600, 175, COLORS.branch, 'D', 'Add login form', false);
+          drawBranchLabel(svg, 600, 205, 'feature/login', COLORS.branch);
+        }
+      },
+    ],
+    idea: `<p><strong>A branch is just a pointer — a 41-byte file containing a commit hash.</strong> That's it. Creating a branch doesn't copy files. It just creates a new label that points at the same commit. This is why branching in Git is instantaneous, no matter how big your project.</p>
+<p>When you switch branches (<code>git checkout</code>), Git updates your working directory to match the commit that branch points to. Files appear, disappear, or change based on what was committed on that branch.</p>
+<p><strong>HEAD</strong> is a special pointer that tells Git which branch you're currently on. When you commit, the branch HEAD points to advances forward. This is why commits on different branches don't interfere with each other.</p>`,
+    commands: `<div class="code-block"><span class="cm"># Create a new branch (and switch to it)</span>
+<span class="kw">git</span> checkout -b <span class="br">feature/my-feature</span>
+<span class="kw">git</span> switch -c <span class="br">feature/my-feature</span>  <span class="cm"># modern syntax</span>
+
+<span class="cm"># Switch between branches</span>
+<span class="kw">git</span> checkout <span class="br">main</span>
+<span class="kw">git</span> switch <span class="br">main</span>
+
+<span class="cm"># List all branches</span>
+<span class="kw">git</span> branch          <span class="cm"># local</span>
+<span class="kw">git</span> branch -a       <span class="cm"># local + remote</span>
+
+<span class="cm"># Delete a branch</span>
+<span class="kw">git</span> branch -d <span class="br">feature/done</span>   <span class="cm"># safe delete</span>
+<span class="kw">git</span> branch -D <span class="br">feature/done</span>   <span class="cm"># force delete</span></div>`,
+    analogy: [
+      { icon: '🌳', title: 'Tree Branches', text: 'Like a tree — the trunk is main, and branches grow out from it without changing the trunk.' },
+      { icon: '🧪', title: 'A Lab Experiment', text: 'Branch = experiment in isolation. If it fails, throw it away. If it succeeds, merge the results back.' },
+      { icon: '📋', title: 'A Draft', text: 'Writing a document draft without touching the published version. Branches are your drafts.' },
+    ],
+  },
+
+  // ─── MERGING ────────────────────────────────────────
+  merging: {
+    title: 'Merging Branches',
+    concept: '<em>Merging</em> combines two branches\' histories. Git is smart enough to automatically integrate changes — and it creates a special <strong>merge commit</strong> that has <em>two parents</em>, preserving the full history of both branches.',
+    steps: [
+      {
+        cmd: '# Two branches have diverged',
+        icon: '🔀',
+        text: 'main is at C, feature/login is at D. They diverged from the same point. We want to bring the login feature into main.',
+        branches: [
+          { name: 'main', color: COLORS.main, head: 'g7h8i9', current: true },
+          { name: 'feature/login', color: COLORS.branch, head: 'j1k2l3', current: false },
+        ],
+        tree: [{ status: '✓', cls: 'wt-committed', file: 'project files (no login yet)' }],
+        graph: (svg) => {
+          threeCommits(svg);
+          drawBranchLabel(svg, 500, 90, 'main', COLORS.main);
+          drawHEAD(svg, 500, 60);
+          drawEdge(svg, 500, 120, 600, 175, COLORS.branch);
+          drawCommit(svg, 600, 175, COLORS.branch, 'D', 'Add login form', false);
+          drawBranchLabel(svg, 600, 205, 'feature/login', COLORS.branch);
+        }
+      },
+      {
+        cmd: 'git checkout main',
+        icon: '🔀',
+        text: 'First, switch to the branch you want to merge <strong>into</strong>. We want to merge INTO main, so we check out main.',
+        branches: [
+          { name: 'main', color: COLORS.main, head: 'g7h8i9', current: true },
+          { name: 'feature/login', color: COLORS.branch, head: 'j1k2l3', current: false },
+        ],
+        tree: [{ status: '✓', cls: 'wt-committed', file: 'project files (main\'s version)' }],
+        graph: (svg) => {
+          threeCommits(svg);
+          drawBranchLabel(svg, 500, 90, 'main', COLORS.main);
+          drawHEAD(svg, 500, 60);
+          drawEdge(svg, 500, 120, 600, 175, COLORS.branch);
+          drawCommit(svg, 600, 175, COLORS.branch, 'D', 'Add login', false);
+          drawBranchLabel(svg, 600, 205, 'feature/login', COLORS.branch);
+        }
+      },
+      {
+        cmd: 'git merge feature/login',
+        icon: '✨',
+        text: 'Git creates a <strong>merge commit E</strong> with two parents: C (from main) and D (from feature). The result contains changes from both. main now includes the login feature!',
+        branches: [
+          { name: 'main', color: COLORS.main, head: 'm4n5o6', current: true },
+          { name: 'feature/login', color: COLORS.branch, head: 'j1k2l3', current: false },
+        ],
+        tree: [
+          { status: '✓', cls: 'wt-committed', file: 'project files' },
+          { status: '✓', cls: 'wt-committed', file: 'login.html (merged in!)' },
+        ],
+        graph: (svg) => {
+          threeCommits(svg);
+          drawBranchLabel(svg, 500, 90, 'main', COLORS.main);
+          drawEdge(svg, 500, 120, 600, 175, COLORS.branch);
+          drawCommit(svg, 600, 175, COLORS.branch, 'D', 'Add login', false);
+          drawBranchLabel(svg, 600, 205, 'feature/login', COLORS.branch);
+          // Merge commit
+          drawEdge(svg, 500, 120, 660, 90, COLORS.main);
+          drawEdge(svg, 600, 175, 660, 90, COLORS.merge);
+          drawCommit(svg, 660, 90, COLORS.merge, 'E', 'Merge login', true);
+          drawBranchLabel(svg, 660, 60, 'main', COLORS.main);
+          drawHEAD(svg, 660, 30);
+        }
+      },
+      {
+        cmd: 'git branch -d feature/login',
+        icon: '🗑️',
+        text: 'The feature branch can safely be deleted — its commits are now part of main\'s history permanently. The branch was just a label; deleting it doesn\'t delete any commits.',
+        branches: [
+          { name: 'main', color: COLORS.main, head: 'm4n5o6', current: true },
+        ],
+        tree: [
+          { status: '✓', cls: 'wt-committed', file: 'project files + login.html' },
+        ],
+        graph: (svg) => {
+          threeCommits(svg);
+          const old = { x:600, y:175 };
+          drawEdge(svg, 500, 120, old.x, old.y, '#ccc');
+          drawCommit(svg, old.x, old.y, '#ccc', 'D', 'Add login', false);
+          drawEdge(svg, 500, 120, 660, 90, COLORS.main);
+          drawEdge(svg, old.x, old.y, 660, 90, '#ccc');
+          drawCommit(svg, 660, 90, COLORS.merge, 'E', 'Merge login', true);
+          drawBranchLabel(svg, 660, 60, 'main', COLORS.main);
+          drawHEAD(svg, 660, 30);
+        }
+      },
+    ],
+    idea: `<p><strong>Merging is the act of bringing two histories back together.</strong> Git looks at the common ancestor (the commit both branches share), compares what each branch changed since then, and combines those changes automatically.</p>
+<p>If two branches changed the <strong>same lines of the same file</strong>, Git can't decide automatically — this is a <em>merge conflict</em>. You must manually choose what the correct final version should be, then commit the resolution.</p>
+<p><strong>Fast-forward merge</strong>: If the branch you're merging into hasn't moved since you branched off, Git simply moves the pointer forward — no merge commit needed. It's as if the divergence never happened.</p>`,
+    commands: `<div class="code-block"><span class="cm"># Merge a branch into current branch</span>
+<span class="kw">git</span> merge <span class="br">feature/login</span>
+
+<span class="cm"># If there's a conflict, edit files, then:</span>
+<span class="kw">git</span> add &lt;resolved-file&gt;
+<span class="kw">git</span> commit        <span class="cm"># completes the merge</span>
+
+<span class="cm"># Abort a merge in progress</span>
+<span class="kw">git</span> merge --abort
+
+<span class="cm"># Fast-forward only (fails if not possible)</span>
+<span class="kw">git</span> merge --ff-only <span class="br">feature/x</span>
+
+<span class="cm"># Always create merge commit</span>
+<span class="kw">git</span> merge --no-ff <span class="br">feature/x</span></div>`,
+    analogy: [
+      { icon: '🧬', title: 'DNA Combining', text: 'Like combining genes from two parents. Git takes the best of both timelines and stitches them together.' },
+      { icon: '📝', title: 'Two Editors', text: 'Two people edited the same document separately. Merge = carefully combining their changes.' },
+      { icon: '🛤️', title: 'Converging Tracks', text: 'Two rail tracks diverged at a switch. Merging joins them back at a junction (the merge commit).' },
+    ],
+  },
+
+  // ─── REBASE ─────────────────────────────────────────
+  rebase: {
+    title: 'Rebasing',
+    concept: '<em>Rebase</em> is an alternative to merge. Instead of creating a merge commit, it <strong>replays your commits on top of another branch</strong>, creating a perfectly linear history. Powerful, but rewrites history — never rebase shared branches.',
+    steps: [
+      {
+        cmd: '# Feature branch behind main',
+        icon: '⚡',
+        text: 'main has moved to D while you were working on feature (commits E, F). You want your feature on top of the latest main, not behind it.',
+        branches: [
+          { name: 'main', color: COLORS.main, head: 'new', current: false },
+          { name: 'feature', color: COLORS.rebase, head: 'f1f2f3', current: true },
+        ],
+        tree: [{ status: '✓', cls: 'wt-committed', file: 'feature work (based on old main)' }],
+        graph: (svg) => {
+          drawEdge(svg, 60, 120, 180, 120, COLORS.main);
+          drawCommit(svg, 180, 120, COLORS.main, 'A', '', false);
+          drawEdge(svg, 180, 120, 300, 120, COLORS.main);
+          drawCommit(svg, 300, 120, COLORS.main, 'B', '', false);
+          drawEdge(svg, 300, 120, 420, 120, COLORS.main);
+          drawCommit(svg, 420, 120, COLORS.main, 'D', 'main moved', false);
+          drawBranchLabel(svg, 420, 90, 'main', COLORS.main);
+          // feature from B
+          drawEdge(svg, 300, 120, 380, 190, COLORS.rebase);
+          drawCommit(svg, 380, 190, COLORS.rebase, 'E', '', false);
+          drawEdge(svg, 380, 190, 500, 190, COLORS.rebase);
+          drawCommit(svg, 500, 190, COLORS.rebase, 'F', 'feature tip', true);
+          drawBranchLabel(svg, 500, 215, 'feature', COLORS.rebase);
+          drawHEAD(svg, 500, 185, 'top');
+        }
+      },
+      {
+        cmd: 'git rebase main',
+        icon: '⚡',
+        text: 'Git <strong>takes commits E and F off</strong> the old base (B) and replays them on top of D (the tip of main). New commits E\' and F\' are created with new hashes.',
+        branches: [
+          { name: 'main', color: COLORS.main, head: 'new', current: false },
+          { name: 'feature', color: COLORS.rebase, head: 'new2', current: true },
+        ],
+        tree: [{ status: '✓', cls: 'wt-committed', file: 'feature work (replayed on latest main)' }],
+        graph: (svg) => {
+          drawEdge(svg, 60, 120, 180, 120, COLORS.main);
+          drawCommit(svg, 180, 120, COLORS.main, 'A', '', false);
+          drawEdge(svg, 180, 120, 300, 120, COLORS.main);
+          drawCommit(svg, 300, 120, COLORS.main, 'B', '', false);
+          drawEdge(svg, 300, 120, 420, 120, COLORS.main);
+          drawCommit(svg, 420, 120, COLORS.main, 'D', '', false);
+          drawBranchLabel(svg, 420, 90, 'main', COLORS.main);
+          // Old commits faded
+          drawEdge(svg, 300, 120, 370, 185, '#ddd');
+          drawCommit(svg, 370, 185, '#ddd', 'E', '', false);
+          drawEdge(svg, 370, 185, 470, 185, '#ddd');
+          drawCommit(svg, 470, 185, '#ddd', 'F', '', false);
+          // New rebased
+          drawEdge(svg, 420, 120, 530, 120, COLORS.rebase);
+          drawCommit(svg, 530, 120, COLORS.rebase, "E'", '', false);
+          drawEdge(svg, 530, 120, 640, 120, COLORS.rebase);
+          drawCommit(svg, 640, 120, COLORS.rebase, "F'", 'feature tip', true);
+          drawBranchLabel(svg, 640, 148, 'feature', COLORS.rebase);
+          drawHEAD(svg, 640, 90);
+        }
+      },
+      {
+        cmd: 'git checkout main && git merge feature',
+        icon: '✨',
+        text: 'Now merging into main is a <strong>fast-forward</strong>: main just moves its pointer to F\'. The history is perfectly linear — as if you\'d branched from D all along.',
+        branches: [
+          { name: 'main', color: COLORS.main, head: 'new2', current: true },
+        ],
+        tree: [{ status: '✓', cls: 'wt-committed', file: 'clean linear history!' }],
+        graph: (svg) => {
+          const commits = ['A','B','D',"E'","F'"];
+          let x = 80;
+          for (let i = 0; i < commits.length; i++) {
+            if (i > 0) {
+              drawEdge(svg, x - 120, 120, x, 120, COLORS.main);
+            }
+            const isTip = i === commits.length - 1;
+            drawCommit(svg, x, 120, COLORS.main, commits[i], '', isTip);
+            x += 120;
+          }
+          drawBranchLabel(svg, x-120, 90, 'main', COLORS.main);
+          drawHEAD(svg, x-120, 60);
+        }
+      },
+    ],
+    idea: `<p><strong>Rebase rewrites history.</strong> It takes your commits, detaches them from their original base, and re-applies them one by one onto a new base. The commits are functionally equivalent but get new SHA hashes — they are new commits.</p>
+<p>The result is a <strong>clean linear history</strong> — no merge commits, no branching lines. Many teams prefer this because <code>git log</code> reads like a clean narrative rather than a tangled web.</p>
+<p><strong>Golden Rule of Rebase:</strong> Never rebase commits that have been pushed to a shared remote branch. If others have based work on those commits, rewriting them causes chaos. Rebase only local, private branches.</p>`,
+    commands: `<div class="code-block"><span class="cm"># Rebase current branch onto main</span>
+<span class="kw">git</span> rebase <span class="br">main</span>
+
+<span class="cm"># If conflict during rebase, resolve then:</span>
+<span class="kw">git</span> add &lt;resolved&gt;
+<span class="kw">git</span> rebase --continue
+
+<span class="cm"># Abort the rebase</span>
+<span class="kw">git</span> rebase --abort
+
+<span class="cm"># Interactive rebase (squash, reorder commits)</span>
+<span class="kw">git</span> rebase -i HEAD~3    <span class="cm"># edit last 3 commits</span>
+
+<span class="cm"># Rebase onto a specific commit</span>
+<span class="kw">git</span> rebase <span class="hs">a1b2c3d</span></div>`,
+    analogy: [
+      { icon: '🏗️', title: 'Moving a Building', text: 'Imagine lifting your entire branch of work off its old foundation and setting it down on top of a newer one.' },
+      { icon: '📖', title: 'Editing a Draft', text: 'Like rewriting chapters of a book so they read sequentially, erasing evidence of the messy drafting process.' },
+      { icon: '🧹', title: 'Cleaning Up', text: 'Rebase is a way to clean up your work before sharing it, presenting a neat story instead of a real-time log.' },
+    ],
+  },
+
+  // ─── REMOTE ─────────────────────────────────────────
+  remote: {
+    title: 'Working with Remotes',
+    concept: 'A <em>remote</em> is a copy of your repository on another computer (like GitHub). <strong>Push</strong> sends your commits there. <strong>Pull</strong> fetches and merges their commits into yours. Remotes enable collaboration.',
+    steps: [
+      {
+        cmd: 'git remote add origin <url>',
+        icon: '🌐',
+        text: 'You tell Git about a remote repository called <strong>origin</strong>. "origin" is the conventional name for your main remote — just an alias for a URL.',
+        branches: [
+          { name: 'main (local)', color: COLORS.main, head: 'c3d4e5', current: true },
+        ],
+        tree: [{ status: '📡', cls: 'wt-new', file: 'remote: origin (empty)' }],
+        graph: (svg) => {
+          threeCommits(svg);
+          drawBranchLabel(svg, 500, 90, 'main', COLORS.main);
+          drawHEAD(svg, 500, 60);
+          drawRemoteBox(svg, 420, 175, 'origin (empty)');
+        }
+      },
+      {
+        cmd: 'git push -u origin main',
+        icon: '⬆️',
+        text: '<strong>Push</strong> sends your commits A, B, C to origin. Git also creates a <strong>remote tracking branch</strong> called origin/main — a local bookmark showing where the remote is.',
+        branches: [
+          { name: 'main (local)', color: COLORS.main, head: 'c3d4e5', current: true },
+          { name: 'origin/main', color: COLORS.remote, head: 'c3d4e5', current: false },
+        ],
+        tree: [{ status: '✓', cls: 'wt-committed', file: 'all commits pushed to GitHub' }],
+        graph: (svg) => {
+          threeCommits(svg);
+          drawBranchLabel(svg, 500, 90, 'main', COLORS.main);
+          drawHEAD(svg, 500, 60);
+          drawBranchLabel(svg, 500, 148, 'origin/main', COLORS.remote);
+          drawRemoteBox(svg, 350, 190, 'origin: A → B → C');
+          drawArrow(svg, 490, 148, 420, 188);
+        }
+      },
+      {
+        cmd: 'git fetch origin',
+        icon: '⬇️',
+        text: '<strong>Fetch</strong> downloads new commits from origin into origin/main — but does NOT change your local main. You can inspect what changed before integrating.',
+        branches: [
+          { name: 'main (local)', color: COLORS.main, head: 'c3d4e5', current: true },
+          { name: 'origin/main', color: COLORS.remote, head: 'd4e5f6 (new!)', current: false },
+        ],
+        tree: [{ status: '📥', cls: 'wt-staged', file: 'new commits downloaded (not merged)' }],
+        graph: (svg) => {
+          threeCommits(svg);
+          drawBranchLabel(svg, 500, 90, 'main', COLORS.main);
+          drawHEAD(svg, 500, 60);
+          // remote has new commit
+          drawEdge(svg, 500, 120, 620, 175, COLORS.remote);
+          drawCommit(svg, 620, 175, COLORS.remote, 'D', "teammate's commit", false);
+          drawBranchLabel(svg, 620, 205, 'origin/main', COLORS.remote);
+        }
+      },
+      {
+        cmd: 'git pull origin main',
+        icon: '🔄',
+        text: '<strong>Pull</strong> = fetch + merge. It downloads commits AND merges them into your local branch. Now local main and origin/main are in sync.',
+        branches: [
+          { name: 'main (local)', color: COLORS.main, head: 'e5f6g7', current: true },
+          { name: 'origin/main', color: COLORS.remote, head: 'e5f6g7', current: false },
+        ],
+        tree: [{ status: '✓', cls: 'wt-committed', file: 'all synced with remote' }],
+        graph: (svg) => {
+          threeCommits(svg);
+          drawEdge(svg, 500, 120, 620, 120, COLORS.main);
+          drawCommit(svg, 620, 120, COLORS.main, 'D', "pulled commit", true);
+          drawBranchLabel(svg, 620, 90, 'main', COLORS.main);
+          drawBranchLabel(svg, 620, 148, 'origin/main', COLORS.remote);
+          drawHEAD(svg, 620, 60);
+        }
+      },
+    ],
+    idea: `<p><strong>Remotes are just URLs with aliases.</strong> When you clone a repo from GitHub, Git automatically sets up "origin" pointing to that URL. You can have multiple remotes — useful when contributing to open source (your fork + the original).</p>
+<p><strong>Remote tracking branches</strong> (like <code>origin/main</code>) are read-only bookmarks in your local repo showing the last known state of the remote. They update when you fetch or pull.</p>
+<p>The typical workflow: <strong>pull</strong> before you start working (get latest), work and commit, then <strong>push</strong> your commits. If the remote has moved since you last pulled, you'll need to pull first and resolve any conflicts before pushing.</p>`,
+    commands: `<div class="code-block"><span class="cm"># Clone a remote repo locally</span>
+<span class="kw">git</span> clone &lt;url&gt;
+
+<span class="cm"># Add a remote</span>
+<span class="kw">git</span> remote add origin &lt;url&gt;
+
+<span class="cm"># List remotes</span>
+<span class="kw">git</span> remote -v
+
+<span class="cm"># Push local branch to remote</span>
+<span class="kw">git</span> push origin <span class="br">main</span>
+<span class="kw">git</span> push -u origin <span class="br">main</span>  <span class="cm"># set upstream</span>
+
+<span class="cm"># Download remote changes (no merge)</span>
+<span class="kw">git</span> fetch origin
+
+<span class="cm"># Download + merge</span>
+<span class="kw">git</span> pull origin <span class="br">main</span></div>`,
+    analogy: [
+      { icon: '☁️', title: 'Cloud Backup', text: 'Origin is your cloud backup. Push = upload your work. Pull = download others\' work.' },
+      { icon: '👥', title: 'Shared Whiteboard', text: 'Everyone draws on their own copy. Push = update the shared board. Pull = copy the latest version to yours.' },
+      { icon: '📦', title: 'Warehouse', text: 'The remote is a central warehouse. You fetch shipments to see what arrived, then merge them into your local stock.' },
+    ],
+  },
+
+  // ─── STAGING ────────────────────────────────────────
+  staging: {
+    title: 'The Staging Area',
+    concept: 'Git has three zones: <em>Working Directory</em> (your files), <em>Staging Area / Index</em> (what will go into the next commit), and the <em>Repository</em> (committed snapshots). <strong>git add</strong> moves to staging. <strong>git commit</strong> saves staging to the repo.',
+    steps: [
+      {
+        cmd: '# edit some files',
+        icon: '✏️',
+        text: 'You edit <strong>index.html</strong> and <strong>style.css</strong>. Both files are now in the <strong>Working Directory</strong> — changed but not yet told to Git.',
+        branches: [{ name: 'main', color: COLORS.main, head: 'a1b2c3', current: true }],
+        tree: [
+          { status: 'M', cls: 'wt-modified', file: 'index.html  (modified)' },
+          { status: 'M', cls: 'wt-modified', file: 'style.css   (modified)' },
+        ],
+        graph: (svg) => {
+          renderThreeZones(svg, 'working', null);
+        }
+      },
+      {
+        cmd: 'git add index.html',
+        icon: '📦',
+        text: 'You stage only <strong>index.html</strong>. It moves to the <strong>Staging Area</strong>. style.css is still just modified — you consciously chose not to include it in the next commit yet.',
+        branches: [{ name: 'main', color: COLORS.main, head: 'a1b2c3', current: true }],
+        tree: [
+          { status: 'S', cls: 'wt-staged', file: 'index.html  (staged ✓)' },
+          { status: 'M', cls: 'wt-modified', file: 'style.css   (modified)' },
+        ],
+        graph: (svg) => {
+          renderThreeZones(svg, 'staging', ['index.html']);
+        }
+      },
+      {
+        cmd: 'git add style.css',
+        icon: '📦',
+        text: 'Now you stage <strong>style.css</strong> too. Both files are in the staging area. The staging area holds exactly what the next commit will look like.',
+        branches: [{ name: 'main', color: COLORS.main, head: 'a1b2c3', current: true }],
+        tree: [
+          { status: 'S', cls: 'wt-staged', file: 'index.html  (staged ✓)' },
+          { status: 'S', cls: 'wt-staged', file: 'style.css   (staged ✓)' },
+        ],
+        graph: (svg) => {
+          renderThreeZones(svg, 'staging', ['index.html', 'style.css']);
+        }
+      },
+      {
+        cmd: 'git commit -m "Update layout"',
+        icon: '📸',
+        text: 'The staged files are packaged into a <strong>commit</strong> and stored in the repository permanently. The staging area clears. Working directory is clean.',
+        branches: [{ name: 'main', color: COLORS.main, head: 'x9y0z1', current: true }],
+        tree: [
+          { status: '✓', cls: 'wt-committed', file: 'index.html  (committed)' },
+          { status: '✓', cls: 'wt-committed', file: 'style.css   (committed)' },
+        ],
+        graph: (svg) => {
+          renderThreeZones(svg, 'committed', null);
+        }
+      },
+    ],
+    idea: `<p><strong>The staging area is what makes Git powerful.</strong> In most version control systems you commit everything at once. Git lets you carefully curate exactly what goes into each commit — even staging individual lines within a file with <code>git add -p</code>.</p>
+<p>This means you can work on three things at once, and then make three separate, focused commits — one for each logical change. Each commit tells a clean story: "This commit did exactly one thing."</p>
+<p>Good commits = one idea per commit + a clear message. This makes <code>git log</code>, <code>git bisect</code>, and code reviews much more manageable. The staging area is the tool that enables this discipline.</p>`,
+    commands: `<div class="code-block"><span class="cm"># See what's staged / modified / untracked</span>
+<span class="kw">git</span> status
+
+<span class="cm"># Stage specific file</span>
+<span class="kw">git</span> add &lt;file&gt;
+
+<span class="cm"># Stage all changes</span>
+<span class="kw">git</span> add .
+
+<span class="cm"># Stage parts of a file interactively</span>
+<span class="kw">git</span> add -p &lt;file&gt;
+
+<span class="cm"># Unstage a file (keep changes in working dir)</span>
+<span class="kw">git</span> restore --staged &lt;file&gt;
+<span class="kw">git</span> reset HEAD &lt;file&gt;    <span class="cm"># older syntax</span>
+
+<span class="cm"># Discard working dir changes (DANGEROUS)</span>
+<span class="kw">git</span> restore &lt;file&gt;</div>`,
+    analogy: [
+      { icon: '📮', title: 'A Drafting Box', text: 'Staging = placing items in a box before sealing it (committing). You decide what goes in before it\'s permanent.' },
+      { icon: '🛒', title: 'A Shopping Cart', text: 'You browse (make changes) and add items to the cart (staging). Checkout (commit) finalizes the order.' },
+      { icon: '🎬', title: 'Film Editing', text: 'You shoot many takes (working dir changes), select the best ones (staging), then commit the final cut.' },
+    ],
+  },
+};
+
+// ═══════════════════════════════════════════════════════
+//  SVG DRAWING HELPERS
+// ═══════════════════════════════════════════════════════
+
+function clearSVG(svg) {
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+}
+
+function makeSVGEl(tag, attrs) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  return el;
+}
+
+function drawCommit(svg, x, y, color, label, msg, isNew) {
+  const g = makeSVGEl('g', { class: isNew ? 'commit-new' : '' });
+
+  // Shadow
+  const shadow = makeSVGEl('circle', { cx: x+2, cy: y+2, r: 10, fill: 'rgba(0,0,0,0.12)' });
+  g.appendChild(shadow);
+
+  // Circle
+  const circle = makeSVGEl('circle', { cx: x, cy: y, r: 10, fill: color, stroke: '#faf7f2', 'stroke-width': 2.5, class: 'commit-circle' });
+  g.appendChild(circle);
+
+  // Letter
+  const letter = makeSVGEl('text', { x, y: y+4, 'text-anchor': 'middle', class: 'commit-label', fill: '#faf7f2', 'font-size': '10', 'font-weight': '800' });
+  letter.textContent = label;
+  g.appendChild(letter);
+
+  // Message below
+  if (msg) {
+    const msgEl = makeSVGEl('text', { x, y: y+25, 'text-anchor': 'middle', fill: '#6b5f52', 'font-size': '9', 'font-family': 'Inconsolata,monospace' });
+    msgEl.textContent = msg.length > 14 ? msg.slice(0,13)+'…' : msg;
+    g.appendChild(msgEl);
+  }
+
+  svg.appendChild(g);
+}
+
+function drawEdge(svg, x1, y1, x2, y2, color) {
+  const dx = (x2 - x1) * 0.5;
+  const path = makeSVGEl('path', {
+    d: `M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`,
+    stroke: color, 'stroke-width': 2.5, fill: 'none', 'stroke-linecap': 'round'
+  });
+  svg.appendChild(path);
+}
+
+function drawBranchLabel(svg, x, y, name, color) {
+  const g = makeSVGEl('g', {});
+  const pad = 6;
+  const text = makeSVGEl('text', { x, y: y+4, 'text-anchor': 'middle', 'font-size': '10', 'font-family': 'Inconsolata,monospace', 'font-weight': '700', fill: '#faf7f2' });
+  text.textContent = name;
+
+  // Measure approximate width
+  const w = name.length * 6.5 + pad*2;
+  const rect = makeSVGEl('rect', { x: x-w/2, y: y-10, width: w, height: 18, rx: 2, fill: color });
+  g.appendChild(rect);
+  g.appendChild(text);
+  svg.appendChild(g);
+}
+
+function drawHEAD(svg, x, y, sub) {
+  const label = makeSVGEl('text', { x, y: y+4, 'text-anchor': 'middle', 'font-size': '9', 'font-family': 'Inconsolata,monospace', 'font-weight': '900', fill: COLORS.main });
+  label.textContent = 'HEAD';
+  const w = 36;
+  const rect = makeSVGEl('rect', { x: x-w/2, y: y-10, width: w, height: 18, rx: 2, fill: '#faf7f2', stroke: COLORS.main, 'stroke-width': 1.5 });
+  svg.appendChild(rect);
+  svg.appendChild(label);
+}
+
+function drawRemoteBox(svg, x, y, label) {
+  const w = 140, h = 36;
+  const rect = makeSVGEl('rect', { x, y, width: w, height: h, rx: 4, fill: '#e8f0f8', stroke: COLORS.remote, 'stroke-width': 2 });
+  const text = makeSVGEl('text', { x: x+w/2, y: y+22, 'text-anchor': 'middle', 'font-size': '11', 'font-family': 'Inconsolata,monospace', 'font-weight': '700', fill: COLORS.remote });
+  text.textContent = label;
+  const title = makeSVGEl('text', { x: x+8, y: y-6, 'font-size': '9', 'font-family': 'Inconsolata,monospace', fill: '#1a4a8a', 'font-weight': '700' });
+  title.textContent = '☁ GITHUB';
+  svg.appendChild(rect);
+  svg.appendChild(text);
+  svg.appendChild(title);
+}
+
+function drawArrow(svg, x1, y1, x2, y2) {
+  const line = makeSVGEl('line', { x1, y1, x2, y2, stroke: COLORS.remote, 'stroke-width': 1.5, 'stroke-dasharray': '4,3' });
+  svg.appendChild(line);
+}
+
+function threeCommits(svg) {
+  drawEdge(svg, 60, 120, 180, 120, COLORS.main);
+  drawCommit(svg, 180, 120, COLORS.main, 'A', '', false);
+  drawEdge(svg, 180, 120, 320, 120, COLORS.main);
+  drawCommit(svg, 320, 120, COLORS.main, 'B', '', false);
+  drawEdge(svg, 320, 120, 500, 120, COLORS.main);
+  drawCommit(svg, 500, 120, COLORS.main, 'C', '', false);
+}
+
+function renderEmpty(svg) {
+  const text = makeSVGEl('text', { x: 350, y: 120, 'text-anchor': 'middle', 'font-size': '13', 'font-family': 'Inconsolata,monospace', fill: '#b0a89e' });
+  text.textContent = '(no commits yet — git init just ran)';
+  svg.appendChild(text);
+  const rect = makeSVGEl('rect', { x: 260, y: 96, width: 180, height: 40, rx: 4, fill: 'none', stroke: '#d4cdc4', 'stroke-width': 1.5, 'stroke-dasharray': '6,4' });
+  svg.insertBefore(rect, text);
+}
+
+function renderThreeZones(svg, activeZone, stagedFiles) {
+  const zones = [
+    { x: 40,  label: 'Working Directory', sub: 'your edited files', color: '#6b5f52' },
+    { x: 245, label: 'Staging Area',       sub: 'ready to commit',  color: COLORS.rebase },
+    { x: 450, label: 'Repository',         sub: 'permanent history',color: COLORS.main },
+  ];
+
+  zones.forEach((z, i) => {
+    const isActive = (i===0 && activeZone==='working') ||
+                     (i===1 && activeZone==='staging') ||
+                     (i===2 && activeZone==='committed');
+    const bw = 180, bh = 160;
+    const rect = makeSVGEl('rect', { x: z.x, y: 40, width: bw, height: bh, rx: 4,
+      fill: isActive ? (i===0?'#fef9f0':i===1?'#f0faf4':'#f0f4fa') : '#f8f6f2',
+      stroke: isActive ? z.color : '#d4cdc4',
+      'stroke-width': isActive ? 2.5 : 1.5,
+    });
+    const title = makeSVGEl('text', { x: z.x+bw/2, y: 62, 'text-anchor': 'middle', 'font-size': '11', 'font-weight': '800', 'font-family': 'Inconsolata,monospace', fill: z.color });
+    title.textContent = z.label;
+    const sub = makeSVGEl('text', { x: z.x+bw/2, y: 78, 'text-anchor': 'middle', 'font-size': '9', 'font-family': 'Inconsolata,monospace', fill: '#b0a89e' });
+    sub.textContent = z.sub;
+    svg.appendChild(rect);
+    svg.appendChild(title);
+    svg.appendChild(sub);
+
+    // Files in staging
+    if (i===1 && stagedFiles) {
+      stagedFiles.forEach((f, fi) => {
+        const ft = makeSVGEl('text', { x: z.x+12, y: 105+fi*18, 'font-size': '10', 'font-family': 'Inconsolata,monospace', fill: COLORS.accent2||'#1a6b3c', 'font-weight': '600' });
+        ft.textContent = '+ ' + f;
+        svg.appendChild(ft);
+      });
+    }
+
+    if (i===2 && activeZone==='committed') {
+      drawCommit(svg, z.x+bw/2, 140, COLORS.main, '★', 'saved!', true);
+    }
+
+    // Arrow between zones
+    if (i < 2) {
+      const ax = z.x + bw + 4;
+      const ay = 120;
+      const arrow = makeSVGEl('text', { x: ax+16, y: ay+5, 'text-anchor': 'middle', 'font-size': '20', fill: '#d4cdc4' });
+      arrow.textContent = '→';
+      const acmd = makeSVGEl('text', { x: ax+16, y: ay+22, 'text-anchor': 'middle', 'font-size': '9', 'font-family': 'Inconsolata,monospace', fill: i===0?COLORS.rebase:COLORS.main, 'font-weight': '700' });
+      acmd.textContent = i===0 ? 'git add' : 'git commit';
+      svg.appendChild(arrow);
+      svg.appendChild(acmd);
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+//  STATE MACHINE
+// ═══════════════════════════════════════════════════════
+
+let currentTopic = 'commits';
+let currentStep  = 0;
+
+function loadTopic(key) {
+  currentTopic = key;
+  currentStep  = 0;
+
+  // Tab active state
+  document.querySelectorAll('.topic-tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+
+  // Load explanation panels
+  const data = TOPICS[key];
+  document.getElementById('panel-idea').innerHTML      = `<p>${data.idea}</p>`;
+  document.getElementById('panel-commands').innerHTML  = data.commands;
+
+  // Analogy
+  document.getElementById('panel-analogy').innerHTML =
+    `<div class="analogy-grid">${data.analogy.map(a =>
+      `<div class="analogy-card">
+        <div class="analogy-icon">${a.icon}</div>
+        <div class="analogy-title">${a.title}</div>
+        <div class="analogy-text">${a.text}</div>
+      </div>`).join('')}</div>`;
+
+  // Cheatsheet (same for all)
+  document.getElementById('panel-cheat').innerHTML = getCheatsheet();
+
+  renderStep();
+  buildDots();
+}
+
+function renderStep() {
+  const data  = TOPICS[currentTopic];
+  const steps = data.steps;
+  const step  = steps[currentStep];
+
+  document.getElementById('vizTitle').textContent  = data.title;
+  document.getElementById('cmdPill').textContent   = step.cmd;
+  document.getElementById('stepIcon').textContent  = step.icon;
+  document.getElementById('stepText').innerHTML    = step.text;
+  document.getElementById('conceptText').innerHTML = data.concept;
+
+  // Branches
+  const bl = document.getElementById('branchList');
+  bl.innerHTML = step.branches.map(b =>
+    `<div class="branch-row">
+       <div class="branch-name">
+         <div class="branch-dot" style="background:${b.color}"></div>
+         ${b.name}
+         ${b.current ? '<span class="branch-current">HEAD</span>' : ''}
+       </div>
+       <div class="branch-head">${b.head}</div>
+     </div>`
+  ).join('');
+
+  // Working tree
+  const wt = document.getElementById('workingTree');
+  wt.innerHTML = step.tree.map(r =>
+    `<div class="wt-row">
+       <span class="wt-status ${r.cls}">${r.status}</span>
+       <span class="wt-file">${r.file}</span>
+     </div>`
+  ).join('');
+
+  // Graph
+  const svg = document.getElementById('gitGraph');
+  clearSVG(svg);
+  step.graph(svg);
+
+  // Buttons
+  document.getElementById('prevBtn').disabled = currentStep === 0;
+  document.getElementById('nextBtn').disabled = currentStep === steps.length - 1;
+  document.getElementById('nextBtn').textContent = currentStep === steps.length - 1 ? 'Done ✓' : 'Next →';
+
+  document.getElementById('stepCounter').textContent = `Step ${currentStep+1} / ${steps.length}`;
+  updateDots();
+}
+
+function nextStep() {
+  const steps = TOPICS[currentTopic].steps;
+  if (currentStep < steps.length - 1) { currentStep++; renderStep(); }
+}
+
+function prevStep() {
+  if (currentStep > 0) { currentStep--; renderStep(); }
+}
+
+function resetTopic() {
+  currentStep = 0;
+  renderStep();
+  updateDots();
+}
+
+// ── DOTS ──────────────────────────────────────────────
+function buildDots() {
+  const steps = TOPICS[currentTopic].steps;
+  const container = document.getElementById('stepDots');
+  container.innerHTML = '';
+  steps.forEach((_, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'step-dot';
+    dot.onclick = () => { currentStep = i; renderStep(); };
+    container.appendChild(dot);
+  });
+  updateDots();
+}
+
+function updateDots() {
+  const dots = document.querySelectorAll('.step-dot');
+  dots.forEach((d, i) => {
+    d.classList.remove('active', 'done');
+    if (i === currentStep) d.classList.add('active');
+    else if (i < currentStep) d.classList.add('done');
+  });
+}
+
+// ── EXP TABS ──────────────────────────────────────────
+function showExpTab(id, el) {
+  document.querySelectorAll('.exp-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.exp-panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-' + id).classList.add('active');
+}
+
+// ── CHEATSHEET (global) ────────────────────────────────
+function getCheatsheet() {
+  const cmds = [
+    ['git init', 'Initialize a new repo'],
+    ['git clone <url>', 'Clone remote repo locally'],
+    ['git status', 'See what\'s changed'],
+    ['git add <file>', 'Stage a file'],
+    ['git add .', 'Stage all changes'],
+    ['git commit -m "msg"', 'Create a commit'],
+    ['git log --oneline', 'Compact history view'],
+    ['git checkout -b <name>', 'Create + switch branch'],
+    ['git checkout <name>', 'Switch to branch'],
+    ['git merge <branch>', 'Merge branch into current'],
+    ['git rebase <branch>', 'Replay commits on branch'],
+    ['git push origin main', 'Push to remote'],
+    ['git pull origin main', 'Pull from remote'],
+    ['git fetch origin', 'Download (no merge)'],
+    ['git diff', 'Show unstaged changes'],
+    ['git stash', 'Shelve uncommitted changes'],
+    ['git reset HEAD~1', 'Undo last commit (keep changes)'],
+    ['git revert <hash>', 'Create undo-commit (safe)'],
+  ];
+
+  return `<div class="cheat-grid">${cmds.map(([cmd, desc]) =>
+    `<div class="cheat-cell">
+       <div class="cheat-cmd">${cmd}</div>
+       <div class="cheat-desc">${desc}</div>
+     </div>`
+  ).join('')}</div>`;
+}
+
+// ── INIT ──────────────────────────────────────────────
+// Load initial explanations
+const initData = TOPICS['commits'];
+document.getElementById('panel-idea').innerHTML     = `<p>${initData.idea}</p>`;
+document.getElementById('panel-commands').innerHTML = initData.commands;
+document.getElementById('panel-analogy').innerHTML  =
+  `<div class="analogy-grid">${initData.analogy.map(a =>
+    `<div class="analogy-card">
+      <div class="analogy-icon">${a.icon}</div>
+      <div class="analogy-title">${a.title}</div>
+      <div class="analogy-text">${a.text}</div>
+     </div>`).join('')}</div>`;
+document.getElementById('panel-cheat').innerHTML = getCheatsheet();
+
+renderStep();
+buildDots();
+</script>
+</body>
+</html>
